@@ -1,0 +1,46 @@
+# ================= .NET / ASP.NET Core (backend) =================
+backend/bin/
+backend/obj/
+backend/out/
+backend/*.user
+backend/*.suo
+backend/**/*.csproj.user
+backend/.vs/
+
+# local, machine-specific settings (connection strings / secrets)
+backend/appsettings.Development.json
+backend/appsettings.*.local.json
+
+# ================= Uploaded patient files =================
+# Keep the folder, ignore its contents
+backend/wwwroot/uploads/patients/*
+!backend/wwwroot/uploads/patients/.gitkeep
+
+# ================= Node / React (frontend) =================
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# ================= Env / secrets =================
+.env
+.env.local
+.env.*.local
+!.env.example
+*.pfx
+*.p12
+
+# ================= Editors / OS =================
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

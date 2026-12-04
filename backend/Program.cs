@@ -1,0 +1,74 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+using RadiologyHis.Api.Data;
+using RadiologyHis.Api.Middlewares;
+using RadiologyHis.Api.Services;
+using RadiologyHis.Api.Services.Interfaces;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Controllers & Swagger
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// 2. PostgreSQL + EF Core
+builder.Services.AddDbContext<RadiologyDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// 3. Dependency Injection (Services)
+builder.Services.AddScoped<IPatientService, PatientService>();
+// TODO (Member 1): builder.Services.AddScoped<IAuthService, AuthService>();
+// TODO (Member 3): builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+
+// 4. Cookie Authentication Skeleton (Ready for Member 1)
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "RadiologyHis.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Events.OnRedirectToLogin = ctx =>
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddAuthorization();
+
+// 5. CORS for Frontend (Vite / React)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+var app = builder.Build();
+
+// Ensure uploads directory exists on startup
+var uploadsPath = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "patients");
+Directory.CreateDirectory(uploadsPath);
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseMiddleware<ErrorHandlingMiddleware>();
+
+app.UseStaticFiles(); // Serves wwwroot/uploads/patients/... at /uploads/patients/...
+
+app.UseCors("FrontendPolicy");
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

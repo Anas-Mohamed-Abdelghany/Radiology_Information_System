@@ -1,1 +1,171 @@
-# Radiology_Information_System
+# Radiology Information System (Phase 1)
+
+A small radiology patient-management system: an **ASP.NET Core Web API** with **Entity Framework Core on PostgreSQL** in the backend, and a **React (Vite)** frontend.
+
+Phase 1 scope: staff login (cookie authentication), paginated patient list, patient registration/editing with a photo upload, and patient deletion.
+
+## Tech stack
+
+| Layer     | Technology                                                        |
+| --------- | ----------------------------------------------------------------- |
+| Backend   | ASP.NET Core Web API (`net7.0`), EF Core, Npgsql (PostgreSQL)     |
+| API docs  | Swagger / Swashbuckle (`/swagger` in Development)                 |
+| Database  | PostgreSQL, plain SQL scripts (Option A — **no EF Core migrations**) |
+| Frontend  | React 18 + Vite + React Router (`react-router-dom` 6)             |
+
+> **Note on the target framework:** the project currently targets `net7.0` because that is the SDK installed on the dev machine. To move to .NET 8, change `TargetFramework` to `net8.0` and bump `Npgsql.EntityFrameworkCore.PostgreSQL` to `8.0.4` in `backend/RadiologyHis.Api.csproj` — no C# changes needed.
+
+## Project structure
+
+```text
+.
+├── database/
+│   ├── 01_schema.sql                 # staff + patients tables (PostgreSQL)
+│   └── 02_seed.sql                   # sample staff + patients
+│
+├── backend/                          # ASP.NET Core Web API project root
+│   ├── RadiologyHis.Api.csproj
+│   ├── appsettings.json
+│   ├── Properties/launchSettings.json
+│   ├── Program.cs
+│   ├── Data/RadiologyDbContext.cs
+│   ├── Models/                       # Patient.cs, Staff.cs
+│   ├── DTOs/Auth/ , DTOs/Patient/
+│   ├── Validation/Auth/ , Validation/Patient/
+│   ├── Services/Interfaces/ , Services/
+│   ├── Controllers/                  # PatientsController.cs, AuthController.cs
+│   ├── Middlewares/                  # ErrorHandlingMiddleware.cs
+│   └── wwwroot/uploads/patients/     # served at /uploads/patients/...
+│
+└── frontend/
+    ├── index.html , vite.config.js , package.json
+    └── src/
+        ├── api/                      # patientApi.js, authApi.js
+        ├── components/               # Navbar, Pagination, ProtectedRoute, DeleteConfirmModal
+        ├── pages/                    # PatientsListPage, LoginPage, RegisterPatientPage, EditPatientPage
+        ├── App.jsx
+        └── main.jsx
+```
+
+Files left intentionally **empty** are placeholders owned by other team members — writing code into them does not break the build.
+
+## Prerequisites
+
+- .NET SDK (7.0 or later — see the note above)
+- PostgreSQL 13+ running on `localhost:5432`
+- Node.js 18+ (or Bun)
+
+## Database setup
+
+```bash
+# 1. create the database
+psql -U postgres -c "CREATE DATABASE radiology_his;"
+
+# 2. create the tables, then seed sample rows
+psql -U postgres -d radiology_his -f database/01_schema.sql
+psql -U postgres -d radiology_his -f database/02_seed.sql
+```
+
+The schema mirrors the EF Core model exactly (`patients.patient_id`, `full_name`, `date_of_birth`, `contact_info`, `photo_path`, `created_at`, `updated_at`), so **do not** run `dotnet ef` migrations.
+
+### Connection string
+
+Set your real PostgreSQL password in `backend/appsettings.json`:
+
+```json
+"DefaultConnection": "Host=localhost;Port=5432;Database=radiology_his;Username=postgres;Password=YOUR_POSTGRES_PASSWORD"
+```
+
+To keep credentials out of Git, put overrides in `backend/appsettings.Development.json` instead — that file is git-ignored and takes precedence in Development:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=radiology_his;Username=postgres;Password=your-password"
+  }
+}
+```
+
+## Running the backend
+
+```bash
+cd backend
+dotnet restore
+dotnet run
+```
+
+- API: <http://localhost:5000>
+- Swagger UI: <http://localhost:5000/swagger>
+- Uploaded photos: <http://localhost:5000/uploads/patients/{file}>
+
+`Properties/launchSettings.json` pins the port to 5000 and sets `ASPNETCORE_ENVIRONMENT=Development`, which is what enables Swagger.
+
+## Running the frontend
+
+```bash
+cd frontend
+bun install     # or: npm install
+bun run dev     # or: npm run dev
+```
+
+Open <http://localhost:5173/patients>.
+
+The frontend talks to `http://localhost:5000` by default. Override it with an `.env` file in `frontend/`:
+
+```bash
+VITE_API_URL=http://localhost:5000
+```
+
+CORS in `Program.cs` allows the origins `http://localhost:5173` and `http://localhost:3000` with credentials, so cookie authentication works from the dev server.
+
+## API endpoints (Phase 1)
+
+| Method | Route                              | Description                          | Status         |
+| ------ | ---------------------------------- | ------------------------------------ | -------------- |
+| GET    | `/api/patients?page=1&limit=5`     | Paginated patient list               | ✅ implemented  |
+| POST   | `/api/auth/login`                  | Staff login (cookie session)         | placeholder    |
+| GET    | `/api/auth/me`                     | Current staff session                | placeholder    |
+| POST   | `/api/patients`                    | Register a patient (multipart photo) | placeholder    |
+| GET    | `/api/patients/{id}`               | Single patient                       | placeholder    |
+| PUT    | `/api/patients/{id}`               | Update a patient                     | placeholder    |
+| DELETE | `/api/patients/{id}`               | Delete a patient                     | placeholder    |
+
+### Paginated list response
+
+```json
+{
+  "items": [
+    {
+      "patientId": 1,
+      "fullName": "Nguyen Van An",
+      "dateOfBirth": "1985-04-12",
+      "contactInfo": "0901 234 567",
+      "photoUrl": "/uploads/patients/abc.jpg"
+    }
+  ],
+  "page": 1,
+  "pageSize": 5,
+  "totalCount": 7,
+  "totalPages": 2
+}
+```
+
+`page` defaults to `1`, `limit` defaults to `5` and is capped at `50`. Out-of-range page numbers clamp to the first/last page.
+
+## Team ownership (Phase 1)
+
+| Member | Area                                                                                                  |
+| ------ | ----------------------------------------------------------------------------------------------------- |
+| 1      | Database schema/seed, `Staff` model, auth DTOs + validator, `AuthService`, `AuthController`, `LoginPage`, `authApi`, cookie auth, `[Authorize]` |
+| 2      | Project setup: `Program.cs`, `DbContext`, `Patient` model, patient list DTOs, `IPatientService`/`PatientService` (pagination), `PatientsController` (GET), error middleware, `Navbar`, `Pagination`, `ProtectedRoute`, `PatientsListPage`, `patientApi.getPatients`, `App.jsx` |
+| 3      | `CreatePatientDto` + validator, `IFileStorageService`/`FileStorageService`, create endpoint, `RegisterPatientPage`, `patientApi.createPatient` |
+| 4      | `UpdatePatientDto` + validator, get-by-id and update endpoints, `EditPatientPage`, `patientApi.getPatientById`/`updatePatient` |
+| 5      | Delete endpoint, `DeleteConfirmModal`, `patientApi.deletePatient` |
+
+Empty files in the tree above are the placeholders for the members who have not implemented their part yet; each contains its own `// TODO (Member N)` markers in the surrounding code.
+
+## Notes
+
+- EF Core maps directly onto the existing snake_case PostgreSQL tables — the model configuration lives in `Data/RadiologyDbContext.cs`.
+- `Middlewares/ErrorHandlingMiddleware.cs` converts unhandled exceptions into a consistent `{ statusCode, message, detail }` JSON response.
+- Patient photos live under `backend/wwwroot/uploads/patients/` and are served statically; uploaded files are git-ignored (only `.gitkeep` is tracked).

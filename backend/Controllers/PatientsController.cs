@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RadiologyHis.Api.Services.Interfaces;
+using RadiologyHis.Api.DTOs.Patient;
+using RadiologyHis.Api.Validation.Patient;
 
 namespace RadiologyHis.Api.Controllers;
 
@@ -24,7 +26,25 @@ public class PatientsController : ControllerBase
         return Ok(result);
     }
 
-    // TODO (Member 3): [HttpPost] Create
+    [HttpPost]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Create([FromForm] CreatePatientDto dto, CancellationToken cancellationToken)
+    {
+        var errors = CreatePatientValidator.Validate(dto);
+        if (errors.Count > 0) return ValidationProblem(new ValidationProblemDetails(errors));
+
+        try
+        {
+            var patient = await _patientService.CreatePatientAsync(dto, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, patient);
+        }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     // TODO (Member 4): [HttpGet("{id}")] GetById & [HttpPut("{id}")] Update
     // TODO (Member 5): [HttpDelete("{id}")] Delete
 }

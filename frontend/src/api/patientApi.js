@@ -23,7 +23,21 @@ export function getPhotoFullUrl(photoUrl) {
   return `${API_BASE}${photoUrl}`;
 }
 
-// TODO (Member 3): export async function createPatient(formData) { ... }
+export async function createPatient(formData) {
+  const response = await fetch(`${API_BASE}/api/patients`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const validation = result.errors ? Object.values(result.errors).flat().join(" ") : "";
+    throw new Error(validation || result.message || "Could not register patient.");
+  }
+  return result;
+}
 // TODO (Member 4): export async function getPatientById(id) { ... }
 // TODO (Member 4): export async function updatePatient(id, formData) { ... }
 // TODO (Member 5): export async function deletePatient(id) { ... }

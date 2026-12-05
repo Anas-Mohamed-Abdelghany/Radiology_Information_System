@@ -19,7 +19,7 @@ builder.Services.AddDbContext<RadiologyDbContext>(options =>
 // 3. Dependency Injection (Services)
 builder.Services.AddScoped<IPatientService, PatientService>();
 // TODO (Member 1): builder.Services.AddScoped<IAuthService, AuthService>();
-// TODO (Member 3): builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 
 // 4. Cookie Authentication Skeleton (Ready for Member 1)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -41,7 +41,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+        policy.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

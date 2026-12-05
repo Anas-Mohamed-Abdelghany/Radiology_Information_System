@@ -18,7 +18,7 @@ builder.Services.AddDbContext<RadiologyDbContext>(options =>
 
 // 3. Dependency Injection (Services)
 builder.Services.AddScoped<IPatientService, PatientService>();
-// TODO (Member 1): builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 
 // 4. Cookie Authentication Skeleton (Ready for Member 1)

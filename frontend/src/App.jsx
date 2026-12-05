@@ -1,13 +1,32 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import PatientsListPage from "./pages/PatientsListPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPatientPage from "./pages/RegisterPatientPage";
-
+import LoginPage from "./pages/LoginPage";
+import { getCurrentStaff, logout } from "./api/authApi";
 export default function App() {
-  // TODO (Member 1): Replace with real auth state from GET /api/auth/me
-  const isAuthenticated = true;
-  const isLoading = false;
-  const handleLogout = () => alert("Logout will be wired by Member 1");
+  // Real auth state from GET /api/auth/me
+  const [staff, setStaff] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    getCurrentStaff()
+      .then(setStaff)
+      .catch(() => setStaff(null))
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  const isAuthenticated = staff !== null;
+
+  // Backend deletes the cookie; clearing staff makes ProtectedRoute send us to /login.
+  async function handleLogout() {
+    try {
+      await logout();
+    } finally {
+      setStaff(null);
+    }
+  }
 
   return (
     <BrowserRouter>
@@ -20,7 +39,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {/* TODO (Member 1): <Route path="/login" element={<LoginPage />} /> */}
+        <Route path="/login" element={<LoginPage onLoggedIn={setStaff} />} />
         <Route
           path="/patients/register"
           element={

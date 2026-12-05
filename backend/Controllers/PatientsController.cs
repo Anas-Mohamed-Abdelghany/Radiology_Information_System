@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RadiologyHis.Api.Services.Interfaces;
 using RadiologyHis.Api.DTOs.Patient;
@@ -7,8 +8,7 @@ namespace RadiologyHis.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-// TODO (Member 1): Uncomment [Authorize] once AuthController & Cookie Auth are implemented
-// [Authorize]
+[Authorize]
 public class PatientsController : ControllerBase
 {
     private readonly IPatientService _patientService;

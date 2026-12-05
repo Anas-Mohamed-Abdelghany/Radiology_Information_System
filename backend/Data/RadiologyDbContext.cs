@@ -12,7 +12,7 @@ public class RadiologyDbContext : DbContext
 
     public DbSet<Patient> Patients => Set<Patient>();
 
-    // TODO (Member 1): Add DbSet<Staff> Staff => Set<Staff>();
+    public DbSet<Staff> Staff => Set<Staff>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +55,38 @@ public class RadiologyDbContext : DbContext
                   .HasDefaultValueSql("NOW()");
         });
 
-        // TODO (Member 1): Configure Staff entity mapping to "staff" table
+        modelBuilder.Entity<Staff>(entity =>
+        {
+            entity.ToTable("staff");
+
+            entity.HasKey(s => s.StaffId);
+            entity.Property(s => s.StaffId)
+                  .HasColumnName("staff_id")
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(s => s.Email)
+                  .HasColumnName("email")
+                  .HasMaxLength(255)
+                  .IsRequired();
+
+            entity.Property(s => s.PasswordHash)
+                  .HasColumnName("password_hash")
+                  .HasMaxLength(255)
+                  .IsRequired();
+
+            entity.Property(s => s.FullName)
+                  .HasColumnName("full_name")
+                  .HasMaxLength(120)
+                  .IsRequired();
+
+            entity.Property(s => s.Role)
+                  .HasColumnName("role")
+                  .HasMaxLength(30)
+                  .IsRequired();
+
+            entity.Property(s => s.CreatedAt)
+                  .HasColumnName("created_at")
+                  .HasDefaultValueSql("NOW()");
+        });
     }
 }

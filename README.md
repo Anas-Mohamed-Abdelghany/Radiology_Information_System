@@ -47,7 +47,7 @@ Phase 1 scope: staff login (cookie authentication), paginated patient list, pati
         └── main.jsx
 ```
 
-Files left intentionally **empty** are placeholders owned by other team members — writing code into them does not break the build.
+All Phase 1 layers are implemented. The only intentionally empty file is `backend/wwwroot/uploads/patients/.gitkeep`, which keeps the uploads folder in Git.
 
 ## Prerequisites
 
@@ -68,15 +68,23 @@ psql -U postgres -d radiology_his -f database/02_seed.sql
 
 The schema mirrors the EF Core model exactly (`patients.patient_id`, `full_name`, `date_of_birth`, `contact_info`, `photo_path`, `created_at`, `updated_at`), so **do not** run `dotnet ef` migrations.
 
+Seeded patients point at four tracked avatar files (`backend/wwwroot/uploads/patients/sample-1.png` … `sample-4.png`), so the demo list shows real thumbnails without anyone having to upload a photo first.
+
 ### Connection string
 
-Set your real PostgreSQL password in `backend/appsettings.json`:
+Keep the committed placeholder in `backend/appsettings.json` and put your real password in a local override instead. Copy the tracked template once:
 
 ```json
 "DefaultConnection": "Host=localhost;Port=5432;Database=radiology_his;Username=postgres;Password=YOUR_POSTGRES_PASSWORD"
 ```
 
-To keep credentials out of Git, put overrides in `backend/appsettings.Development.json` instead — that file is git-ignored and takes precedence in Development:
+In `backend/appsettings.Development.json` — a git-ignored file that takes precedence in Development — fill in your password:
+
+```bash
+cp backend/appsettings.Development.json.example backend/appsettings.Development.json
+```
+
+That template looks like this:
 
 ```json
 {
@@ -123,12 +131,12 @@ CORS in `Program.cs` allows the origins `http://localhost:5173` and `http://loca
 | Method | Route                              | Description                          | Status         |
 | ------ | ---------------------------------- | ------------------------------------ | -------------- |
 | GET    | `/api/patients?page=1&limit=5`     | Paginated patient list               | ✅ implemented  |
-| POST   | `/api/auth/login`                  | Staff login (cookie session)         | placeholder    |
-| GET    | `/api/auth/me`                     | Current staff session                | placeholder    |
-| POST   | `/api/patients`                    | Register a patient (multipart photo) | placeholder    |
-| GET    | `/api/patients/{id}`               | Single patient                       | placeholder    |
-| PUT    | `/api/patients/{id}`               | Update a patient                     | placeholder    |
-| DELETE | `/api/patients/{id}`               | Delete a patient                     | placeholder    |
+| POST   | `/api/auth/login`                  | Staff login (cookie session)         | ✅ implemented |
+| GET    | `/api/auth/me`                     | Current staff session                | ✅ implemented |
+| POST   | `/api/patients`                    | Register a patient (multipart photo) | ✅ implemented |
+| GET    | `/api/patients/{id}`               | Single patient                       | ✅ implemented |
+| PUT    | `/api/patients/{id}`               | Update a patient                     | ✅ implemented |
+| DELETE | `/api/patients/{id}`               | Delete a patient                     | ✅ implemented |
 
 ### Paginated list response
 
@@ -150,7 +158,7 @@ CORS in `Program.cs` allows the origins `http://localhost:5173` and `http://loca
 }
 ```
 
-`page` defaults to `1`, `limit` defaults to `5` and is capped at `50`. Out-of-range page numbers clamp to the first/last page.
+`page` defaults to `1`, `limit` defaults to `5` and is capped at `50`. Out-of-range page numbers clamp to the first/last page. Rows are ordered **newest first** (`patient_id` descending), so a patient registered a moment ago appears at the top of page 1.
 
 ## Team ownership (Phase 1)
 
@@ -162,7 +170,7 @@ CORS in `Program.cs` allows the origins `http://localhost:5173` and `http://loca
 | 4      | `UpdatePatientDto` + validator, get-by-id and update endpoints, `EditPatientPage`, `patientApi.getPatientById`/`updatePatient` |
 | 5      | Delete endpoint, `DeleteConfirmModal`, `patientApi.deletePatient` |
 
-Empty files in the tree above are the placeholders for the members who have not implemented their part yet; each contains its own `// TODO (Member N)` markers in the surrounding code.
+Every endpoint above is implemented in both the API and the React app; there are no stub files or `TODO` markers left in the codebase.
 
 ## Notes
 

@@ -7,6 +7,10 @@ namespace RadiologyHis.Api.Services;
 public class FileStorageService : IFileStorageService
 {
     private const long MaxFileSize = 5 * 1024 * 1024;
+
+    // Seeded patients share these avatars, so they must never be deleted.
+    private const string SharedSamplePrefix = "sample-";
+
     private readonly string _uploadDirectory;
 
     public FileStorageService(IWebHostEnvironment environment)
@@ -26,16 +30,35 @@ public class FileStorageService : IFileStorageService
             throw new InvalidDataException("Photo must be a JPG, JPEG, PNG, or WEBP image.");
 
         await using var input = photo.OpenReadStream();
+
+        // Fill the signature buffer completely: a single ReadAsync may legally return
+        // fewer bytes than requested. Stops early on end of stream.
         var header = new byte[12];
-        var read = await input.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
+        var read = 0;
+        while (read < header.Length)
+        {
+            var chunk = await input.ReadAsync(header.AsMemory(read, header.Length - read), cancellationToken);
+            if (chunk == 0) break;
+            read += chunk;
+        }
+
         if (!HasMatchingImageSignature(header, read, extension))
             throw new InvalidDataException("The uploaded file contents do not match a supported image type.");
 
         var fileName = $"{Guid.NewGuid():N}{extension}";
         var fullPath = Path.Combine(_uploadDirectory, fileName);
-        input.Position = 0;
+
+        // Rewind when the stream allows it. A non-seekable stream cannot be rewound,
+        // so the header bytes already read are written back out before copying the rest.
+        if (input.CanSeek) input.Position = 0;
+
         await using (var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+        {
+            if (!input.CanSeek)
+                await output.WriteAsync(header.AsMemory(0, read), cancellationToken);
+
             await input.CopyToAsync(output, cancellationToken);
+        }
 
         return $"/uploads/patients/{fileName}";
     }
@@ -46,6 +69,12 @@ public class FileStorageService : IFileStorageService
 
         var fileName = Path.GetFileName(photoPath);
         if (string.IsNullOrWhiteSpace(fileName)) return Task.CompletedTask;
+
+        // Deleting or replacing one seeded patient's photo must not remove the
+        // avatar that the other seeded patients still point at.
+        if (fileName.StartsWith(SharedSamplePrefix, StringComparison.OrdinalIgnoreCase))
+            return Task.CompletedTask;
+
         var fullPath = Path.Combine(_uploadDirectory, fileName);
         if (File.Exists(fullPath)) File.Delete(fullPath);
         return Task.CompletedTask;

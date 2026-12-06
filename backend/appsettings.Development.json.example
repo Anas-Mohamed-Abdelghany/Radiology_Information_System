@@ -1,0 +1,7 @@
+{
+  "//": "Copy this file to backend/appsettings.Development.json and put YOUR PostgreSQL password in it.",
+  "//2": "appsettings.Development.json is git-ignored and overrides appsettings.json in Development.",
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=radiology_his;Username=postgres;Password=your-postgres-password"
+  }
+}

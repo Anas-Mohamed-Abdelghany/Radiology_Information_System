@@ -30,11 +30,13 @@ public class PatientService : IPatientService
 
         if (page > totalPages) page = totalPages;
 
+        // Newest first: a patient registered a moment ago must be visible on page 1,
+        // not on the last page of the list.
         // Project only the columns we need; DateOnly is formatted in memory because
         // ToString("yyyy-MM-dd") is not translated to SQL by Npgsql.
         var rows = await _context.Patients
             .AsNoTracking()
-            .OrderBy(p => p.PatientId)
+            .OrderByDescending(p => p.PatientId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(p => new
@@ -139,6 +141,8 @@ public class PatientService : IPatientService
         }
 
         // Replaced photo: delete the previous file from disk.
+        // Seeded patients share the sample-*.png avatars, and FileStorageService
+        // refuses to delete those, so replacing one never breaks the others.
         if (newPhotoPath is not null && !string.IsNullOrWhiteSpace(oldPhotoPath))
             await _fileStorage.DeletePatientPhotoAsync(oldPhotoPath);
 
@@ -155,21 +159,22 @@ public class PatientService : IPatientService
     };
 
     public async Task<bool> DeletePatientAsync(int id, CancellationToken cancellationToken = default)
-{
-    var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
-    if (patient is null) return false;
+    {
+        var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
+        if (patient is null) return false;
 
-    var photoPath = patient.PhotoPath;
+        var photoPath = patient.PhotoPath;
 
-    // Delete the DB row first; if this fails the photo must stay.
-    _context.Patients.Remove(patient);
-    await _context.SaveChangesAsync(cancellationToken);
+        // Delete the DB row first; if this fails the photo must stay.
+        _context.Patients.Remove(patient);
+        await _context.SaveChangesAsync(cancellationToken);
 
-    // Row is gone. A leftover file is harmless, so a file error must not turn this into a 500.
-    try { await _fileStorage.DeletePatientPhotoAsync(photoPath); }
-    catch (IOException) { }
-    catch (UnauthorizedAccessException) { }
+        // Row is gone. A leftover file is harmless, so a file error must not turn this into a 500.
+        // Shared seeded avatars (sample-*.png) are never deleted.
+        try { await _fileStorage.DeletePatientPhotoAsync(photoPath); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
 
-    return true;
-}
+        return true;
+    }
 }

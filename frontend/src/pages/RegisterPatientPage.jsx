@@ -6,7 +6,7 @@ import { createPatient } from "../api/patientApi";
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export default function RegisterPatientPage() {
+export default function RegisterPatientPage({ onLogout }) {
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: "", dateOfBirth: "", contactInfo: "" });
   const [photo, setPhoto] = useState(null);
@@ -57,7 +57,7 @@ export default function RegisterPatientPage() {
 
   return (
     <div style={styles.container}>
-      <Navbar title="Radiology / Register patient" />
+      <Navbar title="Radiology / Register patient" onLogout={onLogout} />
       <main style={styles.card}>
         <button type="button" style={styles.back} onClick={() => navigate("/patients")}>← Back to patients</button>
         <h1 style={styles.heading}>Register patient</h1>

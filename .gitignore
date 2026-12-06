@@ -15,6 +15,8 @@ backend/appsettings.*.local.json
 # Keep the folder, ignore its contents
 backend/wwwroot/uploads/patients/*
 !backend/wwwroot/uploads/patients/.gitkeep
+# ...except the shared seed avatars, which are part of the demo data
+!backend/wwwroot/uploads/patients/sample-*.png
 
 # ================= Node / React (frontend) =================
 node_modules/

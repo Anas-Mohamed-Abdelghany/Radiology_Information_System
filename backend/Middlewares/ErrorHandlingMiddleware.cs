@@ -7,11 +7,16 @@ public class ErrorHandlingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ErrorHandlingMiddleware> _logger;
+    private readonly IHostEnvironment _environment;
 
-    public ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandlingMiddleware> logger)
+    public ErrorHandlingMiddleware(
+        RequestDelegate next,
+        ILogger<ErrorHandlingMiddleware> logger,
+        IHostEnvironment environment)
     {
         _next = next;
         _logger = logger;
+        _environment = environment;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -27,7 +32,7 @@ public class ErrorHandlingMiddleware
         }
     }
 
-    private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+    private Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
         if (context.Response.HasStarted)
         {
@@ -37,12 +42,20 @@ public class ErrorHandlingMiddleware
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
-        var response = new
-        {
-            statusCode = context.Response.StatusCode,
-            message = "An unexpected error occurred.",
-            detail = exception.Message
-        };
+        // The exception message can carry SQL fragments, file paths or connection
+        // details, so it is only echoed back on a developer machine.
+        object response = _environment.IsDevelopment()
+            ? new
+            {
+                statusCode = context.Response.StatusCode,
+                message = "An unexpected error occurred.",
+                detail = exception.Message
+            }
+            : new
+            {
+                statusCode = context.Response.StatusCode,
+                message = "An unexpected error occurred."
+            };
 
         return context.Response.WriteAsync(JsonSerializer.Serialize(response));
     }

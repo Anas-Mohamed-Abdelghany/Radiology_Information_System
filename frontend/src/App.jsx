@@ -10,6 +10,7 @@ export default function App() {
   // Real auth state from GET /api/auth/me
   const [staff, setStaff] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     getCurrentStaff()
@@ -20,45 +21,91 @@ export default function App() {
 
   const isAuthenticated = staff !== null;
 
-  // Backend deletes the cookie; clearing staff makes ProtectedRoute send us to /login.
+  // The backend deletes the cookie. If that request fails we must not fake a
+  // logged-out UI while the session cookie may still be active, so we ask the
+  // server who we are and only clear the UI once the session is really gone.
   async function handleLogout() {
+    setLogoutError("");
     try {
       await logout();
-    } finally {
+      setStaff(null);
+    } catch {
+      let stillSignedIn = false;
+      try {
+        stillSignedIn = (await getCurrentStaff()) !== null;
+      } catch {
+        stillSignedIn = false;
+      }
+      if (stillSignedIn) {
+        setLogoutError(
+          "Could not reach the server to log out. You are still signed in — please try again."
+        );
+        return;
+      }
       setStaff(null);
     }
   }
 
+  function handleLoggedIn(nextStaff) {
+    setLogoutError("");
+    setStaff(nextStaff);
+  }
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route
-          path="/patients"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <PatientsListPage onLogout={handleLogout} />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/login" element={<LoginPage onLoggedIn={setStaff} />} />
-        <Route
-          path="/patients/register"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <RegisterPatientPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/patients/:id/edit"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
-              <EditPatientPage onLogout={handleLogout} />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/patients" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <>
+      {logoutError && (
+        <div role="alert" style={styles.banner}>
+          {logoutError}
+        </div>
+      )}
+
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/patients"
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
+                <PatientsListPage onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/login" element={<LoginPage onLoggedIn={handleLoggedIn} />} />
+          <Route
+            path="/patients/register"
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
+                <RegisterPatientPage onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/patients/:id/edit"
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
+                <EditPatientPage onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/patients" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </>
   );
 }
+
+const styles = {
+  banner: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2000,
+    padding: "10px 16px",
+    background: "#fef2f2",
+    borderBottom: "1px solid #fecaca",
+    color: "#b91c1c",
+    fontFamily: "sans-serif",
+    fontSize: 14,
+    textAlign: "center",
+  },
+};

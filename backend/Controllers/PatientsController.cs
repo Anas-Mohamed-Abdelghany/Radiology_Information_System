@@ -76,11 +76,11 @@ public class PatientsController : ControllerBase
     }
 
     // DELETE /api/patients/5
-[HttpDelete("{id:int}")]
-public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
-{
-    var deleted = await _patientService.DeletePatientAsync(id, cancellationToken);
-    if (!deleted) return NotFound(new { message = $"Patient {id} was not found." });
-    return Ok(new { deletedId = id });
-}
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var deleted = await _patientService.DeletePatientAsync(id, cancellationToken);
+        if (!deleted) return NotFound(new { message = $"Patient {id} was not found." });
+        return Ok(new { deletedId = id });
+    }
 }

@@ -20,7 +20,8 @@ psql -d radiology_his -c "SELECT count(*) FROM patients;"   # expect 12
 ```
 
 - [ ] Both scripts run with no errors on a brand-new database
-- [ ] Seed script is safe to run twice (no duplicate staff or patients)
+- [ ] Seed script is safe to run twice (no duplicate staff or patients, and any blank `photo_path` gets its sample avatar filled in)
+- [ ] All 12 seeded patients show a sample avatar (`sample-1.png` … `sample-4.png`)
 - [ ] `pgcrypto` extension creates without superuser problems on the demo machine
 - [ ] Backend starts and `appsettings.json` connection string points at `radiology_his`
 - [ ] Login works with the seeded password (confirms the bcrypt hash from pgcrypto is accepted by BCrypt.Net)
@@ -57,7 +58,7 @@ curl -i -b jar.txt -X DELETE http://localhost:5000/api/patients/abc    # expect 
 - [ ] Missing id -> `404` with a message
 - [ ] Row is really gone: `SELECT * FROM patients WHERE patient_id = 12;` returns nothing
 - [ ] Patient with a photo: file is removed from `backend/wwwroot/uploads/patients/`
-- [ ] Patient without a photo (`photo_path = ''`, i.e. seed data) deletes with no error
+- [ ] Seeded patient (shared `sample-*.png`) deletes with no error **and the shared avatar still exists on disk** for the other seeded patients
 - [ ] Other patients' photos are untouched
 
 ## D. Photos survive refresh
@@ -91,8 +92,8 @@ curl -i -b jar.txt -X DELETE http://localhost:5000/api/patients/abc    # expect 
 
 ## Known risks to raise with the team
 
-1. **localhost vs 127.0.0.1.** The API base URL is `http://localhost:5000`. If someone opens the frontend at `http://127.0.0.1:5173`, the session cookie is cross-site and gets blocked, so everything looks like "logged out". Demo on `localhost` only.
-2. **Seed patients have no photos** (`photo_path = ''`). The list page now shows a "No photo" placeholder instead of a broken image icon.
+1. **localhost vs 127.0.0.1.** The API base URL is `http://localhost:5000` and `bun run dev` now binds to `localhost`, so the `SameSite=Lax` session cookie stays same-site. If you force `http://127.0.0.1:5173`, that cookie is treated as cross-site and the app looks logged out. Demo on `localhost` only.
+2. **Seed patients share four avatars** (`sample-1.png` … `sample-4.png`, tracked in Git). `FileStorageService` refuses to delete any file whose name starts with `sample-`, so deleting or editing one seeded patient never breaks another's picture. A patient with no photo at all (`photo_path = ''`) still renders the "No photo" tile.
 3. **Error middleware returns `exception.Message` to the client** (`detail`). Fine for a class demo, but mention it if asked about production.
 4. **Uploaded photos are public** (static files, no auth). Acceptable for Phase 1, worth knowing if asked.
 
@@ -107,7 +108,7 @@ Before the demo: fresh DB from section A, backend and frontend running, two smal
 | 1 | P1 | Open `/patients` while logged out | "Patient pages are protected. We get redirected to login." |
 | 2 | P1 | Log in as Dr. Sara Hassan | Navbar shows the department. |
 | 3 | P2 | Show the table | Photo, ID, Name, DOB, Contact, 5 per page, "Page 1 of 3". Click Next / Prev / page numbers. |
-| 4 | P3 | Register a patient with a photo | Show validation error first (empty name), then submit a valid one. New row appears with thumbnail. |
+| 4 | P3 | Register a patient with a photo | Show validation error first (empty name), then submit a valid one. The new row appears at the top of page 1 with its thumbnail. |
 | 5 | P5 | Press `F5` | "The photo is stored on the server and still displays after refresh." Open the photo URL in a new tab. |
 | 6 | P4 | Edit that patient: change contact, replace photo | Show pre-filled form, saved change in the table. |
 | 7 | P5 | Click Delete on that patient | Modal asks for confirmation. Click Cancel first, then Delete again and confirm. Row disappears at once. Show the uploads folder: the file is gone. |

@@ -17,8 +17,8 @@ public static class UpdatePatientValidator
         if (dto.DateOfBirth == default || dto.DateOfBirth >= DateOnly.FromDateTime(DateTime.UtcNow))
             errors[nameof(dto.DateOfBirth)] = new[] { "Date of birth must be a valid date in the past." };
 
-        if (string.IsNullOrWhiteSpace(dto.ContactInfo) || dto.ContactInfo.Trim().Length > 150)
-            errors[nameof(dto.ContactInfo)] = new[] { "Contact information is required and must be 150 characters or fewer." };
+        if (!ContactInfoRules.IsValid(dto.ContactInfo))
+            errors[nameof(dto.ContactInfo)] = new[] { ContactInfoRules.ErrorMessage };
 
         // The photo is optional on edit, but if one is sent it must be a valid image.
         if (dto.Photo is not null)

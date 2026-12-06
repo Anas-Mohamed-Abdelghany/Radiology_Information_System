@@ -69,4 +69,16 @@ export async function updatePatient(id, formData) {
   }
   return result;
 }
-// TODO (Member 5): export async function deletePatient(id) { ... }
+// DELETE /api/patients/:id -> { deletedId }
+export async function deletePatient(id) {
+  const response = await fetch(`${API_BASE}/api/patients/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "Could not delete patient.");
+  return result;
+}

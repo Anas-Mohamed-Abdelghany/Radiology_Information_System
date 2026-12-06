@@ -154,5 +154,22 @@ public class PatientService : IPatientService
         PhotoUrl = patient.PhotoPath
     };
 
-    // TODO (Member 5): Implement DeletePatientAsync
+    public async Task<bool> DeletePatientAsync(int id, CancellationToken cancellationToken = default)
+{
+    var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
+    if (patient is null) return false;
+
+    var photoPath = patient.PhotoPath;
+
+    // Delete the DB row first; if this fails the photo must stay.
+    _context.Patients.Remove(patient);
+    await _context.SaveChangesAsync(cancellationToken);
+
+    // Row is gone. A leftover file is harmless, so a file error must not turn this into a 500.
+    try { await _fileStorage.DeletePatientPhotoAsync(photoPath); }
+    catch (IOException) { }
+    catch (UnauthorizedAccessException) { }
+
+    return true;
+}
 }

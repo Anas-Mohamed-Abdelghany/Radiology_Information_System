@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Pagination from "../components/Pagination";
-import { getPatients, getPhotoFullUrl } from "../api/patientApi";
-// TODO (Member 5): import DeleteConfirmModal from "../components/DeleteConfirmModal";
+import DeleteConfirmModal from "../components/DeleteConfirmModal";
+import { getPatients, getPhotoFullUrl, deletePatient } from "../api/patientApi";
 
 export default function PatientsListPage({ onLogout }) {
   const navigate = useNavigate();
@@ -17,6 +17,11 @@ export default function PatientsListPage({ onLogout }) {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Member 5: delete state
+  const [patientToDelete, setPatientToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const loadPatients = async (targetPage) => {
     try {
@@ -38,6 +43,49 @@ export default function PatientsListPage({ onLogout }) {
   useEffect(() => {
     loadPatients(page);
   }, [page]);
+
+  const openDelete = (patient) => {
+    setDeleteError("");
+    setPatientToDelete(patient);
+  };
+
+  const closeDelete = () => {
+    if (deleting) return;
+    setPatientToDelete(null);
+    setDeleteError("");
+  };
+
+  const confirmDelete = async () => {
+    if (!patientToDelete) return;
+    try {
+      setDeleting(true);
+      setDeleteError("");
+      await deletePatient(patientToDelete.patientId);
+      setPatientToDelete(null);
+
+      // Edge case: the deleted row was the only one on this page (e.g. last item on
+      // page 3) -> go back one page. Changing `page` triggers the useEffect reload.
+      if (data.items.length === 1 && page > 1) {
+        setPage(page - 1);
+      } else {
+        await loadPatients(page);
+      }
+    } catch (err) {
+      if (err.message === "UNAUTHORIZED") {
+        navigate("/login");
+        return;
+      }
+      if (err.message === "NOT_FOUND") {
+        // Already deleted elsewhere: close the dialog and refresh the table.
+        setPatientToDelete(null);
+        await loadPatients(page);
+        return;
+      }
+      setDeleteError(err.message || "Could not delete patient.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div style={styles.container}>
@@ -82,11 +130,15 @@ export default function PatientsListPage({ onLogout }) {
                 data.items.map((patient) => (
                   <tr key={patient.patientId} style={styles.tr}>
                     <td style={styles.td}>
-                      <img
-                        src={getPhotoFullUrl(patient.photoUrl)}
-                        alt={patient.fullName}
-                        style={styles.thumbnail}
-                      />
+                      {patient.photoUrl ? (
+                        <img
+                          src={getPhotoFullUrl(patient.photoUrl)}
+                          alt={patient.fullName}
+                          style={styles.thumbnail}
+                        />
+                      ) : (
+                        <div style={styles.noPhoto}>No photo</div>
+                      )}
                     </td>
                     <td style={styles.td}>{patient.patientId}</td>
                     <td style={styles.td}>{patient.fullName}</td>
@@ -100,10 +152,9 @@ export default function PatientsListPage({ onLogout }) {
                       >
                         Edit
                       </button>
-                      {/* TODO (Member 5): Wire DeleteConfirmModal */}
                       <button
                         type="button"
-                        onClick={() => alert(`Delete #${patient.patientId} (Member 5)`)}
+                        onClick={() => openDelete(patient)}
                         style={styles.deleteBtn}
                       >
                         Delete
@@ -122,6 +173,16 @@ export default function PatientsListPage({ onLogout }) {
           onPageChange={(newPage) => setPage(newPage)}
         />
       </main>
+
+      <DeleteConfirmModal
+        isOpen={patientToDelete !== null}
+        patientId={patientToDelete?.patientId}
+        patientName={patientToDelete?.fullName}
+        busy={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onCancel={closeDelete}
+      />
     </div>
   );
 }
@@ -153,6 +214,18 @@ const styles = {
   td: { padding: "12px", fontSize: "14px", color: "#1e293b", verticalAlign: "middle" },
   emptyCell: { textAlign: "center", padding: "24px", color: "#64748b" },
   thumbnail: { width: "40px", height: "40px", borderRadius: "6px", objectFit: "cover", border: "1px solid #cbd5e1" },
+  noPhoto: {
+    width: "40px",
+    height: "40px",
+    borderRadius: "6px",
+    border: "1px dashed #cbd5e1",
+    color: "#94a3b8",
+    fontSize: "9px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+  },
   editBtn: { marginRight: "10px", background: "transparent", border: "none", color: "#0f766e", cursor: "pointer", fontWeight: 600 },
   deleteBtn: { background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", fontWeight: 600 },
   error: { color: "#dc2626", marginBottom: "12px" },

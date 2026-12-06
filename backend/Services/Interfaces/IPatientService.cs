@@ -12,5 +12,5 @@ public interface IPatientService
     Task<PatientResponseDto?> GetPatientByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<PatientResponseDto?> UpdatePatientAsync(int id, UpdatePatientDto dto, CancellationToken cancellationToken = default);
 
-    // TODO (Member 5): Task<bool> DeletePatientAsync(int id);
+    Task<bool> DeletePatientAsync(int id, CancellationToken cancellationToken = default);
 }

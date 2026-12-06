@@ -100,6 +100,59 @@ public class PatientService : IPatientService
         }
     }
 
-    // TODO (Member 4): Implement GetPatientByIdAsync & UpdatePatientAsync
+    public async Task<PatientResponseDto?> GetPatientByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var patient = await _context.Patients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
+
+        return patient is null ? null : MapToResponse(patient);
+    }
+
+    public async Task<PatientResponseDto?> UpdatePatientAsync(int id, UpdatePatientDto dto, CancellationToken cancellationToken = default)
+    {
+        var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
+        if (patient is null) return null;
+
+        var oldPhotoPath = patient.PhotoPath;
+        string? newPhotoPath = null;
+
+        // Save the new file first; the old one is only removed after the database update succeeds.
+        if (dto.Photo is not null)
+            newPhotoPath = await _fileStorage.SavePatientPhotoAsync(dto.Photo, cancellationToken);
+
+        try
+        {
+            patient.FullName = dto.FullName.Trim();
+            patient.DateOfBirth = dto.DateOfBirth;
+            patient.ContactInfo = dto.ContactInfo.Trim();
+            patient.UpdatedAt = DateTime.UtcNow;
+            if (newPhotoPath is not null) patient.PhotoPath = newPhotoPath;
+
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            // Database update failed: remove the file we just saved so no orphan is left on disk.
+            if (newPhotoPath is not null) await _fileStorage.DeletePatientPhotoAsync(newPhotoPath);
+            throw;
+        }
+
+        // Replaced photo: delete the previous file from disk.
+        if (newPhotoPath is not null && !string.IsNullOrWhiteSpace(oldPhotoPath))
+            await _fileStorage.DeletePatientPhotoAsync(oldPhotoPath);
+
+        return MapToResponse(patient);
+    }
+
+    private static PatientResponseDto MapToResponse(Patient patient) => new()
+    {
+        PatientId = patient.PatientId,
+        FullName = patient.FullName,
+        DateOfBirth = patient.DateOfBirth.ToString("yyyy-MM-dd"),
+        ContactInfo = patient.ContactInfo,
+        PhotoUrl = patient.PhotoPath
+    };
+
     // TODO (Member 5): Implement DeletePatientAsync
 }

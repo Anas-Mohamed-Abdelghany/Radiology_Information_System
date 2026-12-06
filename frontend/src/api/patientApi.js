@@ -38,6 +38,35 @@ export async function createPatient(formData) {
   }
   return result;
 }
-// TODO (Member 4): export async function getPatientById(id) { ... }
-// TODO (Member 4): export async function updatePatient(id, formData) { ... }
+
+// GET /api/patients/:id -> { patientId, fullName, dateOfBirth, contactInfo, photoUrl }
+export async function getPatientById(id) {
+  const response = await fetch(`${API_BASE}/api/patients/${id}`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  if (!response.ok) throw new Error("Could not load the patient.");
+  return response.json();
+}
+
+// PUT /api/patients/:id (multipart/form-data; photo is optional)
+export async function updatePatient(id, formData) {
+  const response = await fetch(`${API_BASE}/api/patients/${id}`, {
+    method: "PUT",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const validation = result.errors ? Object.values(result.errors).flat().join(" ") : "";
+    throw new Error(validation || result.message || "Could not update patient.");
+  }
+  return result;
+}
 // TODO (Member 5): export async function deletePatient(id) { ... }

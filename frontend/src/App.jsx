@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import PatientsListPage from "./pages/PatientsListPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPatientPage from "./pages/RegisterPatientPage";
+import EditPatientPage from "./pages/EditPatientPage";
 import LoginPage from "./pages/LoginPage";
 import { getCurrentStaff, logout } from "./api/authApi";
 export default function App() {
@@ -48,7 +49,14 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {/* TODO (Member 4): <Route path="/patients/:id/edit" element={<ProtectedRoute ...><EditPatientPage /></ProtectedRoute>} /> */}
+        <Route
+          path="/patients/:id/edit"
+          element={
+            <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
+              <EditPatientPage onLogout={handleLogout} />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/patients" replace />} />
       </Routes>
     </BrowserRouter>

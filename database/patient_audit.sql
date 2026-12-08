@@ -6,8 +6,7 @@ CREATE TABLE IF NOT EXISTS patient_audit_trail (
     staff_id INTEGER NULL,
     staff_name VARCHAR(120) NOT NULL,
     staff_email VARCHAR(255) NOT NULL,
-    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    details JSONB NOT NULL
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_patient_audit_patient_time
     ON patient_audit_trail (patient_id, occurred_at DESC);

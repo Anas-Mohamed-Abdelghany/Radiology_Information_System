@@ -3,7 +3,6 @@ using RadiologyHis.Api.Data;
 using RadiologyHis.Api.DTOs.Patient;
 using RadiologyHis.Api.Services.Interfaces;
 using RadiologyHis.Api.Models;
-using System.Text.Json;
 
 namespace RadiologyHis.Api.Services;
 
@@ -86,7 +85,7 @@ public class PatientService : IPatientService
             };
             _context.Patients.Add(patient);
             await _context.SaveChangesAsync(cancellationToken);
-            AddAudit(patient.PatientId, "Created", staffId, staffName, staffEmail, new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath });
+            AddAudit(patient.PatientId, "Created", staffId, staffName, staffEmail);
             await _context.SaveChangesAsync(cancellationToken);
 
             return new PatientResponseDto
@@ -119,7 +118,6 @@ public class PatientService : IPatientService
         var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
         if (patient is null) return null;
 
-        var before = new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath };
         var oldPhotoPath = patient.PhotoPath;
         string? newPhotoPath = null;
 
@@ -136,7 +134,7 @@ public class PatientService : IPatientService
             if (newPhotoPath is not null) patient.PhotoPath = newPhotoPath;
 
             await _context.SaveChangesAsync(cancellationToken);
-            AddAudit(patient.PatientId, "Updated", staffId, staffName, staffEmail, new { before, after = new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath } });
+            AddAudit(patient.PatientId, "Updated", staffId, staffName, staffEmail);
             await _context.SaveChangesAsync(cancellationToken);
         }
         catch
@@ -170,12 +168,11 @@ public class PatientService : IPatientService
         if (patient is null) return false;
 
         var photoPath = patient.PhotoPath;
-        var snapshot = new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath };
 
         // Delete the DB row first; if this fails the photo must stay.
         _context.Patients.Remove(patient);
         await _context.SaveChangesAsync(cancellationToken);
-        AddAudit(patient.PatientId, "Deleted", staffId, staffName, staffEmail, snapshot);
+        AddAudit(patient.PatientId, "Deleted", staffId, staffName, staffEmail);
         await _context.SaveChangesAsync(cancellationToken);
 
         // Row is gone. A leftover file is harmless, so a file error must not turn this into a 500.
@@ -187,7 +184,7 @@ public class PatientService : IPatientService
         return true;
     }
 
-    private void AddAudit(int patientId, string action, int staffId, string staffName, string staffEmail, object details) =>
+    private void AddAudit(int patientId, string action, int staffId, string staffName, string staffEmail) =>
         _context.PatientAuditTrail.Add(new PatientAuditEntry
         {
             PatientId = patientId,
@@ -196,6 +193,5 @@ public class PatientService : IPatientService
             StaffName = staffName,
             StaffEmail = staffEmail,
             OccurredAt = DateTime.UtcNow,
-            Details = JsonSerializer.Serialize(details)
         });
 }

@@ -65,6 +65,7 @@ export default function RegisterPatientPage({ onLogout }) {
         {error && <div role="alert" style={styles.error}>{error}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
+          <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: 0 }}>
           <label style={styles.label} htmlFor="fullName">Full name</label>
           <input id="fullName" name="fullName" autoComplete="name" maxLength={120} required value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} style={styles.input} />
 
@@ -83,6 +84,7 @@ export default function RegisterPatientPage({ onLogout }) {
             <button type="button" style={styles.cancel} disabled={submitting} onClick={() => navigate("/patients")}>Cancel</button>
             <button type="submit" style={styles.submit} disabled={submitting}>{submitting ? "Saving…" : "Register patient"}</button>
           </div>
+          </fieldset>
         </form>
       </main>
     </div>

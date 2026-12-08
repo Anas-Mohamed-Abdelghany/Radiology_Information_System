@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using RadiologyHis.Api.Data;
 using RadiologyHis.Api.Middlewares;
 using RadiologyHis.Api.Services;
@@ -56,8 +57,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Ensure uploads directory exists on startup
-var uploadsPath = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "patients");
+// Serve persisted photos from the configurable folder used by FileStorageService.
+var uploadsPath = Path.GetFullPath(Environment.GetEnvironmentVariable("PATIENT_PHOTO_PATH")
+    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RadiologyHis", "patient-photos"));
 Directory.CreateDirectory(uploadsPath);
 
 if (app.Environment.IsDevelopment())
@@ -68,7 +70,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
-app.UseStaticFiles(); // Serves wwwroot/uploads/patients/... at /uploads/patients/...
+app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads/patients"
+});
 
 app.UseCors("FrontendPolicy");
 

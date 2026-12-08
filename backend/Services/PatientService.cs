@@ -3,6 +3,7 @@ using RadiologyHis.Api.Data;
 using RadiologyHis.Api.DTOs.Patient;
 using RadiologyHis.Api.Services.Interfaces;
 using RadiologyHis.Api.Models;
+using System.Text.Json;
 
 namespace RadiologyHis.Api.Services;
 
@@ -70,7 +71,7 @@ public class PatientService : IPatientService
         };
     }
 
-    public async Task<PatientResponseDto> CreatePatientAsync(CreatePatientDto dto, CancellationToken cancellationToken = default)
+    public async Task<PatientResponseDto> CreatePatientAsync(CreatePatientDto dto, int staffId, string staffName, string staffEmail, CancellationToken cancellationToken = default)
     {
         if (dto.Photo is null) throw new InvalidDataException("A patient photo is required.");
         var photoPath = await _fileStorage.SavePatientPhotoAsync(dto.Photo, cancellationToken);
@@ -84,6 +85,8 @@ public class PatientService : IPatientService
                 PhotoPath = photoPath
             };
             _context.Patients.Add(patient);
+            await _context.SaveChangesAsync(cancellationToken);
+            AddAudit(patient.PatientId, "Created", staffId, staffName, staffEmail, new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath });
             await _context.SaveChangesAsync(cancellationToken);
 
             return new PatientResponseDto
@@ -111,11 +114,12 @@ public class PatientService : IPatientService
         return patient is null ? null : MapToResponse(patient);
     }
 
-    public async Task<PatientResponseDto?> UpdatePatientAsync(int id, UpdatePatientDto dto, CancellationToken cancellationToken = default)
+    public async Task<PatientResponseDto?> UpdatePatientAsync(int id, UpdatePatientDto dto, int staffId, string staffName, string staffEmail, CancellationToken cancellationToken = default)
     {
         var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
         if (patient is null) return null;
 
+        var before = new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath };
         var oldPhotoPath = patient.PhotoPath;
         string? newPhotoPath = null;
 
@@ -131,6 +135,8 @@ public class PatientService : IPatientService
             patient.UpdatedAt = DateTime.UtcNow;
             if (newPhotoPath is not null) patient.PhotoPath = newPhotoPath;
 
+            await _context.SaveChangesAsync(cancellationToken);
+            AddAudit(patient.PatientId, "Updated", staffId, staffName, staffEmail, new { before, after = new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath } });
             await _context.SaveChangesAsync(cancellationToken);
         }
         catch
@@ -158,15 +164,18 @@ public class PatientService : IPatientService
         PhotoUrl = patient.PhotoPath
     };
 
-    public async Task<bool> DeletePatientAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<bool> DeletePatientAsync(int id, int staffId, string staffName, string staffEmail, CancellationToken cancellationToken = default)
     {
         var patient = await _context.Patients.FirstOrDefaultAsync(p => p.PatientId == id, cancellationToken);
         if (patient is null) return false;
 
         var photoPath = patient.PhotoPath;
+        var snapshot = new { patient.FullName, patient.DateOfBirth, patient.ContactInfo, patient.PhotoPath };
 
         // Delete the DB row first; if this fails the photo must stay.
         _context.Patients.Remove(patient);
+        await _context.SaveChangesAsync(cancellationToken);
+        AddAudit(patient.PatientId, "Deleted", staffId, staffName, staffEmail, snapshot);
         await _context.SaveChangesAsync(cancellationToken);
 
         // Row is gone. A leftover file is harmless, so a file error must not turn this into a 500.
@@ -177,4 +186,16 @@ public class PatientService : IPatientService
 
         return true;
     }
+
+    private void AddAudit(int patientId, string action, int staffId, string staffName, string staffEmail, object details) =>
+        _context.PatientAuditTrail.Add(new PatientAuditEntry
+        {
+            PatientId = patientId,
+            Action = action,
+            StaffId = staffId,
+            StaffName = staffName,
+            StaffEmail = staffEmail,
+            OccurredAt = DateTime.UtcNow,
+            Details = JsonSerializer.Serialize(details)
+        });
 }

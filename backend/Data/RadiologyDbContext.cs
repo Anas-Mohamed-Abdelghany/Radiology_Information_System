@@ -13,6 +13,7 @@ public class RadiologyDbContext : DbContext
     public DbSet<Patient> Patients => Set<Patient>();
 
     public DbSet<Staff> Staff => Set<Staff>();
+    public DbSet<PatientAuditEntry> PatientAuditTrail => Set<PatientAuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -87,6 +88,19 @@ public class RadiologyDbContext : DbContext
             entity.Property(s => s.CreatedAt)
                   .HasColumnName("created_at")
                   .HasDefaultValueSql("NOW()");
+        });
+
+        modelBuilder.Entity<PatientAuditEntry>(entity =>
+        {
+            entity.ToTable("patient_audit_trail");
+            entity.HasKey(a => a.AuditId);
+            entity.Property(a => a.AuditId).HasColumnName("audit_id").ValueGeneratedOnAdd();
+            entity.Property(a => a.PatientId).HasColumnName("patient_id");
+            entity.Property(a => a.Action).HasColumnName("action").HasMaxLength(20).IsRequired();
+            entity.Property(a => a.StaffId).HasColumnName("staff_id");
+            entity.Property(a => a.StaffName).HasColumnName("staff_name").HasMaxLength(120).IsRequired();
+            entity.Property(a => a.StaffEmail).HasColumnName("staff_email").HasMaxLength(255).IsRequired();
+            entity.Property(a => a.OccurredAt).HasColumnName("occurred_at").HasDefaultValueSql("NOW()");
         });
     }
 }

@@ -15,8 +15,9 @@ public class FileStorageService : IFileStorageService
 
     public FileStorageService(IWebHostEnvironment environment)
     {
-        var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
-        _uploadDirectory = Path.Combine(webRoot, "uploads", "patients");
+        // Keep uploaded files outside wwwroot so publishing/replacing the app does not erase them.
+        _uploadDirectory = Path.GetFullPath(Environment.GetEnvironmentVariable("PATIENT_PHOTO_PATH")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RadiologyHis", "patient-photos"));
         Directory.CreateDirectory(_uploadDirectory);
     }
 

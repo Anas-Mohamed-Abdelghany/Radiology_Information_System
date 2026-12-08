@@ -64,6 +64,7 @@ psql -U postgres -c "CREATE DATABASE radiology_his;"
 # 2. create the tables, then seed sample rows
 psql -U postgres -d radiology_his -f database/01_schema.sql
 psql -U postgres -d radiology_his -f database/02_seed.sql
+psql -U postgres -d radiology_his -f database/03_patient_audit.sql
 ```
 
 The schema mirrors the EF Core model exactly (`patients.patient_id`, `full_name`, `date_of_birth`, `contact_info`, `photo_path`, `created_at`, `updated_at`), so **do not** run `dotnet ef` migrations.
@@ -176,4 +177,5 @@ Every endpoint above is implemented in both the API and the React app; there are
 
 - EF Core maps directly onto the existing snake_case PostgreSQL tables — the model configuration lives in `Data/RadiologyDbContext.cs`.
 - `Middlewares/ErrorHandlingMiddleware.cs` converts unhandled exceptions into a consistent `{ statusCode, message, detail }` JSON response.
-- Patient photos live under `backend/wwwroot/uploads/patients/` and are served statically; uploaded files are git-ignored (only `.gitkeep` is tracked).
+- Uploaded photos are image files stored outside the application publish folder in the operating system's `LocalApplicationData/RadiologyHis/patient-photos` directory. PostgreSQL stores only the file URL in `photo_path`. Set `PATIENT_PHOTO_PATH` on the backend to choose a durable volume path on a server/container; back up that folder along with the database. Photos are served at `/uploads/patients/...`.
+- Patient create, update, and delete actions are recorded in `patient_audit_trail`, including staff ID, name, email, timestamp, and a patient data snapshot. Run `database/03_patient_audit.sql` once on existing databases. Authenticated clients can read a patient's history at `GET /api/patients/{id}/audit`.

@@ -1,4 +1,4 @@
-export default function Navbar({ title = "Radiology / Patients", onLogout }) {
+export default function Navbar({ title = "Radiology Information System", onLogout }) {
   return (
     <header style={styles.header}>
       <div style={styles.brand}>{title}</div>

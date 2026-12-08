@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using RadiologyHis.Api.Data;
 using RadiologyHis.Api.Services.Interfaces;
 using RadiologyHis.Api.DTOs.Patient;
 using RadiologyHis.Api.Validation.Patient;
@@ -12,10 +15,12 @@ namespace RadiologyHis.Api.Controllers;
 public class PatientsController : ControllerBase
 {
     private readonly IPatientService _patientService;
+    private readonly RadiologyDbContext _context;
 
-    public PatientsController(IPatientService patientService)
+    public PatientsController(IPatientService patientService, RadiologyDbContext context)
     {
         _patientService = patientService;
+        _context = context;
     }
 
     // GET /api/patients?page=1&limit=5
@@ -36,7 +41,7 @@ public class PatientsController : ControllerBase
 
         try
         {
-            var patient = await _patientService.CreatePatientAsync(dto, cancellationToken);
+            var patient = await _patientService.CreatePatientAsync(dto, CurrentStaffId(), User.Identity?.Name ?? "", User.FindFirstValue(ClaimTypes.Email) ?? "", cancellationToken);
             return StatusCode(StatusCodes.Status201Created, patient);
         }
         catch (InvalidDataException ex)
@@ -65,7 +70,7 @@ public class PatientsController : ControllerBase
 
         try
         {
-            var patient = await _patientService.UpdatePatientAsync(id, dto, cancellationToken);
+            var patient = await _patientService.UpdatePatientAsync(id, dto, CurrentStaffId(), User.Identity?.Name ?? "", User.FindFirstValue(ClaimTypes.Email) ?? "", cancellationToken);
             if (patient is null) return NotFound(new { message = $"Patient {id} was not found." });
             return Ok(patient);
         }
@@ -79,8 +84,18 @@ public class PatientsController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _patientService.DeletePatientAsync(id, cancellationToken);
+        var deleted = await _patientService.DeletePatientAsync(id, CurrentStaffId(), User.Identity?.Name ?? "", User.FindFirstValue(ClaimTypes.Email) ?? "", cancellationToken);
         if (!deleted) return NotFound(new { message = $"Patient {id} was not found." });
         return Ok(new { deletedId = id });
     }
+
+    [HttpGet("{id:int}/audit")]
+    public async Task<IActionResult> GetAudit(int id, CancellationToken cancellationToken)
+    {
+        var rows = await _context.PatientAuditTrail.AsNoTracking().Where(a => a.PatientId == id)
+            .OrderByDescending(a => a.OccurredAt).ToListAsync(cancellationToken);
+        return Ok(rows);
+    }
+
+    private int CurrentStaffId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

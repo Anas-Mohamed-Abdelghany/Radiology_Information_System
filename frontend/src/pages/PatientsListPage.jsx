@@ -5,12 +5,14 @@ import Pagination from "../components/Pagination";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import { getPatients, getPhotoFullUrl, deletePatient } from "../api/patientApi";
 
+const PAGE_SIZE = 5;
+
 export default function PatientsListPage({ onLogout }) {
   const navigate = useNavigate();
   const [data, setData] = useState({
     items: [],
     page: 1,
-    pageSize: 5,
+    pageSize: PAGE_SIZE,
     totalCount: 0,
     totalPages: 1,
   });
@@ -27,7 +29,7 @@ export default function PatientsListPage({ onLogout }) {
     try {
       setLoading(true);
       setError("");
-      const result = await getPatients(targetPage, 5);
+      const result = await getPatients(targetPage, PAGE_SIZE);
       setData(result);
     } catch (err) {
       if (err.message === "UNAUTHORIZED") {
@@ -89,13 +91,14 @@ export default function PatientsListPage({ onLogout }) {
 
   return (
     <div style={styles.container}>
-      <Navbar title="Radiology / Patients" onLogout={onLogout} />
+      <Navbar title="Radiology Information System" onLogout={onLogout} />
 
       <main style={styles.main}>
         <div style={styles.topBar}>
           <h1 style={styles.heading}>Patients</h1>
           <button
             type="button"
+            disabled={deleting}
             onClick={() => navigate("/patients/register")}
             style={styles.registerBtn}
           >
@@ -147,6 +150,7 @@ export default function PatientsListPage({ onLogout }) {
                     <td style={styles.td}>
                       <button
                         type="button"
+                        disabled={deleting}
                         onClick={() => navigate(`/patients/${patient.patientId}/edit`)}
                         style={styles.editBtn}
                       >
@@ -154,6 +158,7 @@ export default function PatientsListPage({ onLogout }) {
                       </button>
                       <button
                         type="button"
+                        disabled={deleting}
                         onClick={() => openDelete(patient)}
                         style={styles.deleteBtn}
                       >

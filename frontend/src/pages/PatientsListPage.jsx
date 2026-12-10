@@ -4,6 +4,7 @@ import Navbar from "../components/Navbar";
 import Pagination from "../components/Pagination";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import { getPatients, getPhotoFullUrl, deletePatient } from "../api/patientApi";
+import "./PatientsListPage.css";
 
 const PAGE_SIZE = 5;
 
@@ -89,94 +90,194 @@ export default function PatientsListPage({ onLogout }) {
     }
   };
 
+  // Clicking anywhere on a row opens the profile — unless the user was selecting
+  // text, or one of the row's own buttons handled the click already.
+  const openProfile = (patient) => {
+    if (deleting) return;
+    const selection = window.getSelection?.()?.toString();
+    if (selection) return;
+    navigate(`/patients/${patient.patientId}`);
+  };
+
+  const goToRegister = () => navigate("/patients/register");
+
+  const firstShown = data.totalCount === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
+  const lastShown = Math.min(data.page * data.pageSize, data.totalCount);
+
   return (
-    <div style={styles.container}>
+    <div className="pats">
       <Navbar title="Radiology Information System" onLogout={onLogout} />
 
-      <main style={styles.main}>
-        <div style={styles.topBar}>
-          <h1 style={styles.heading}>Patients</h1>
+      <main className="pats__main">
+        <header className="pats__header">
+          <div>
+            <h1 className="pats__title">
+              Patients
+              <span className="pats__count">{data.totalCount}</span>
+            </h1>
+            <p className="pats__subtitle">
+              Radiology records, newest registration first. Open a patient for the full profile.
+            </p>
+          </div>
           <button
             type="button"
+            className="pats__register"
             disabled={deleting}
-            onClick={() => navigate("/patients/register")}
-            style={styles.registerBtn}
+            onClick={goToRegister}
           >
             + Register patient
           </button>
-        </div>
+        </header>
 
-        {error && <p style={styles.error}>{error}</p>}
-
-        {loading ? (
-          <p>Loading patients...</p>
-        ) : (
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th style={styles.th}>Photo</th>
-                <th style={styles.th}>ID</th>
-                <th style={styles.th}>Patient name</th>
-                <th style={styles.th}>Date of birth</th>
-                <th style={styles.th}>Contact</th>
-                <th style={styles.th}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.length === 0 ? (
-                <tr>
-                  <td colSpan="6" style={styles.emptyCell}>
-                    No patients registered yet.
-                  </td>
-                </tr>
-              ) : (
-                data.items.map((patient) => (
-                  <tr key={patient.patientId} style={styles.tr}>
-                    <td style={styles.td}>
-                      {patient.photoUrl ? (
-                        <img
-                          src={getPhotoFullUrl(patient.photoUrl)}
-                          alt={patient.fullName}
-                          style={styles.thumbnail}
-                        />
-                      ) : (
-                        <div style={styles.noPhoto}>No photo</div>
-                      )}
-                    </td>
-                    <td style={styles.td}>{patient.patientId}</td>
-                    <td style={styles.td}>{patient.fullName}</td>
-                    <td style={styles.td}>{patient.dateOfBirth}</td>
-                    <td style={styles.td}>{patient.contactInfo}</td>
-                    <td style={styles.td}>
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => navigate(`/patients/${patient.patientId}/edit`)}
-                        style={styles.editBtn}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deleting}
-                        onClick={() => openDelete(patient)}
-                        style={styles.deleteBtn}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        {error && (
+          <div className="pats__error" role="alert">
+            <span>{error}</span>
+            <button type="button" className="pats__retry" onClick={() => loadPatients(page)}>
+              Try again
+            </button>
+          </div>
         )}
 
-        <Pagination
-          page={data.page}
-          totalPages={data.totalPages}
-          onPageChange={(newPage) => setPage(newPage)}
-        />
+        {loading ? (
+          <TableSkeleton rows={PAGE_SIZE} />
+        ) : data.items.length === 0 ? (
+          <div className="pats__card pats__empty">
+            <div className="pats__emptyIcon" aria-hidden="true">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="12" cy="10" r="2.6" />
+                <path d="M7 17.5c1.2-2 3-3 5-3s3.8 1 5 3" />
+              </svg>
+            </div>
+            <p className="pats__emptyTitle">No patients registered yet.</p>
+            <p className="pats__emptyText">
+              Register the first patient to create a radiology record with a photo and contact
+              details.
+            </p>
+            <button type="button" className="pats__register" onClick={goToRegister}>
+              + Register patient
+            </button>
+          </div>
+        ) : (
+          <div className="pats__card">
+            <table className="pats__table">
+              <caption className="pats__srOnly">Registered patients</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="pats__th">Photo</th>
+                  <th scope="col" className="pats__th">ID</th>
+                  <th scope="col" className="pats__th">Patient name</th>
+                  <th scope="col" className="pats__th">Date of birth</th>
+                  <th scope="col" className="pats__th">Contact</th>
+                  <th scope="col" className="pats__th pats__th--right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((patient) => (
+                  <tr
+                    key={patient.patientId}
+                    className="pats__tr"
+                    onClick={() => openProfile(patient)}
+                  >
+                    <td className="pats__td pats__td--photo" data-label="Photo">
+                      {patient.photoUrl ? (
+                        <img
+                          className="pats__avatar"
+                          src={getPhotoFullUrl(patient.photoUrl)}
+                          alt={patient.fullName}
+                        />
+                      ) : (
+                        <div className="pats__noPhoto">No photo</div>
+                      )}
+                    </td>
+                    <td className="pats__td pats__td--id" data-label="ID">
+                      <span className="pats__id">#{patient.patientId}</span>
+                    </td>
+                    <td className="pats__td pats__td--name" data-label="Name">
+                      {/* Clicking the name opens the Phase 2 profile page. */}
+                      <button
+                        type="button"
+                        className="pats__name"
+                        disabled={deleting}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigate(`/patients/${patient.patientId}`);
+                        }}
+                      >
+                        {patient.fullName}
+                      </button>
+                    </td>
+                    <td className="pats__td pats__td--dob" data-label="Date of birth">
+                      {patient.dateOfBirth}
+                    </td>
+                    <td className="pats__td pats__td--contact" data-label="Contact">
+                      {patient.contactInfo}
+                    </td>
+                    <td className="pats__td pats__td--actions" data-label="Actions">
+                      <div className="pats__actions">
+                        <button
+                          type="button"
+                          className="pats__btn pats__btn--primary"
+                          disabled={deleting}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            navigate(`/patients/${patient.patientId}`);
+                          }}
+                        >
+                          Profile
+                        </button>
+                        <button
+                          type="button"
+                          className="pats__btn pats__btn--ghost"
+                          disabled={deleting}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            navigate(`/patients/${patient.patientId}/edit`);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="pats__btn pats__btn--danger"
+                          disabled={deleting}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openDelete(patient);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <footer className="pats__footer">
+          <span className="pats__showing">
+            {data.totalCount === 0
+              ? "No patients to show"
+              : `Showing ${firstShown}–${lastShown} of ${data.totalCount} patients`}
+          </span>
+          <Pagination
+            page={data.page}
+            totalPages={data.totalPages}
+            onPageChange={(newPage) => setPage(newPage)}
+          />
+        </footer>
       </main>
 
       <DeleteConfirmModal
@@ -192,46 +293,21 @@ export default function PatientsListPage({ onLogout }) {
   );
 }
 
-const styles = {
-  container: { minHeight: "100vh", background: "#f1f5f9", fontFamily: "sans-serif" },
-  main: {
-    maxWidth: "960px",
-    margin: "24px auto",
-    background: "#ffffff",
-    padding: "24px",
-    borderRadius: "10px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-  },
-  topBar: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" },
-  heading: { margin: 0, fontSize: "24px", color: "#0f172a" },
-  registerBtn: {
-    backgroundColor: "#0f766e",
-    color: "#ffffff",
-    border: "none",
-    padding: "10px 16px",
-    borderRadius: "6px",
-    cursor: "pointer",
-    fontWeight: 600,
-  },
-  table: { width: "100%", borderCollapse: "collapse" },
-  th: { textAlign: "left", padding: "12px", borderBottom: "2px solid #e2e8f0", color: "#475569", fontSize: "14px" },
-  tr: { borderBottom: "1px solid #f1f5f9" },
-  td: { padding: "12px", fontSize: "14px", color: "#1e293b", verticalAlign: "middle" },
-  emptyCell: { textAlign: "center", padding: "24px", color: "#64748b" },
-  thumbnail: { width: "40px", height: "40px", borderRadius: "6px", objectFit: "cover", border: "1px solid #cbd5e1" },
-  noPhoto: {
-    width: "40px",
-    height: "40px",
-    borderRadius: "6px",
-    border: "1px dashed #cbd5e1",
-    color: "#94a3b8",
-    fontSize: "9px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    textAlign: "center",
-  },
-  editBtn: { marginRight: "10px", background: "transparent", border: "none", color: "#0f766e", cursor: "pointer", fontWeight: 600 },
-  deleteBtn: { background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", fontWeight: 600 },
-  error: { color: "#dc2626", marginBottom: "12px" },
-};
+// Shimmering placeholder rows, so the layout does not jump when data arrives.
+function TableSkeleton({ rows }) {
+  return (
+    <div className="pats__card" aria-hidden="true">
+      <div className="pats__skeletonHead" />
+      {Array.from({ length: rows }, (_, index) => (
+        <div className="pats__skeletonRow" key={index}>
+          <span className="pats__sk pats__sk--avatar" />
+          <span className="pats__sk pats__sk--id" />
+          <span className="pats__sk pats__sk--name" />
+          <span className="pats__sk pats__sk--date" />
+          <span className="pats__sk pats__sk--contact" />
+          <span className="pats__sk pats__sk--actions" />
+        </div>
+      ))}
+    </div>
+  );
+}

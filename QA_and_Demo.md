@@ -12,8 +12,8 @@ Demo login (all 3 staff): `sara.hassan@radiology.local` / `Radiology#2026`
 ```bash
 dropdb --if-exists radiology_his
 createdb radiology_his
-psql -d radiology_his -f database/01_schema.sql
-psql -d radiology_his -f database/02_seed.sql
+psql -d radiology_his -f database/schema.sql
+psql -d radiology_his -f database/seed.sql
 
 psql -d radiology_his -c "SELECT count(*) FROM staff;"      # expect 3
 psql -d radiology_his -c "SELECT count(*) FROM patients;"   # expect 12

@@ -97,5 +97,22 @@ public class PatientsController : ControllerBase
         return Ok(rows);
     }
 
+    // GET /api/patients/5/profile -> 200 profile | 403 another patient's profile | 404 no patient
+    [HttpGet("{id:int}/profile")]
+    public async Task<IActionResult> GetProfile(int id, CancellationToken cancellationToken)
+    {
+        var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        var result = await _patientService.GetPatientProfileAsync(id, CurrentStaffId(), role, cancellationToken);
+
+        if (result.IsForbidden)
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "You are not allowed to open this patient profile." });
+
+        if (result.Profile is null)
+            return NotFound(new { message = $"Patient {id} was not found." });
+
+        return Ok(result.Profile);
+    }
+
     private int CurrentStaffId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

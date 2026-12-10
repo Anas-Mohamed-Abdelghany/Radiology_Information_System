@@ -1,4 +1,4 @@
--- Additive upgrade for existing databases. Run once after 01_schema.sql.
+-- Additive upgrade for existing databases. Run once after database/schema.sql.
 CREATE TABLE IF NOT EXISTS patient_audit_trail (
     audit_id BIGSERIAL PRIMARY KEY,
     patient_id INTEGER NOT NULL,

@@ -4,6 +4,7 @@ import PatientsListPage from "./pages/PatientsListPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPatientPage from "./pages/RegisterPatientPage";
 import EditPatientPage from "./pages/EditPatientPage";
+import PatientProfilePage from "./pages/PatientProfilePage";
 import LoginPage from "./pages/LoginPage";
 import { getCurrentStaff, logout } from "./api/authApi";
 export default function App() {
@@ -70,6 +71,17 @@ export default function App() {
             }
           />
           <Route path="/login" element={<LoginPage onLoggedIn={handleLoggedIn} />} />
+          {/* Phase 2 (Person 2): patient profile + radiology workflow timeline.
+              React Router ranks the static "/patients/register" above "/patients/:id",
+              so both this route and the edit route below keep matching correctly. */}
+          <Route
+            path="/patients/:id"
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
+                <PatientProfilePage onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/patients/register"
             element={

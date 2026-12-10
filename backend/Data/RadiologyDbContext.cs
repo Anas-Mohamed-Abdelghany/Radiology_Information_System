@@ -15,6 +15,8 @@ public class RadiologyDbContext : DbContext
     public DbSet<Staff> Staff => Set<Staff>();
     public DbSet<PatientAuditEntry> PatientAuditTrail => Set<PatientAuditEntry>();
 
+    public DbSet<RadiologyWorkflow> RadiologyWorkflows => Set<RadiologyWorkflow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -121,6 +123,65 @@ public class RadiologyDbContext : DbContext
 
             entity.Property(a => a.OccurredAt)
                   .HasColumnName("occurred_at")
+                  .HasDefaultValueSql("NOW()");
+        });
+
+        modelBuilder.Entity<RadiologyWorkflow>(entity =>
+        {
+            entity.ToTable("radiology_workflows");
+
+            entity.HasKey(w => w.WorkflowId);
+            entity.Property(w => w.WorkflowId)
+                  .HasColumnName("workflow_id")
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(w => w.PatientId)
+                  .HasColumnName("patient_id");
+
+            // Nullable on purpose: there is no doctors table yet.
+            // TODO (Person 3/4): add HasForeignKey("DoctorId") -> doctors(doctor_id) when it exists.
+            entity.Property(w => w.DoctorId)
+                  .HasColumnName("doctor_id");
+
+            entity.Property(w => w.DoctorName)
+                  .HasColumnName("doctor_name")
+                  .HasMaxLength(120)
+                  .IsRequired();
+
+            entity.Property(w => w.Stage)
+                  .HasColumnName("stage")
+                  .HasMaxLength(50)
+                  .IsRequired();
+
+            entity.Property(w => w.ScanType)
+                  .HasColumnName("scan_type")
+                  .HasMaxLength(50)
+                  .IsRequired();
+
+            entity.Property(w => w.Outcome)
+                  .HasColumnName("outcome")
+                  .HasMaxLength(200)
+                  .IsRequired();
+
+            entity.Property(w => w.Notes)
+                  .HasColumnName("notes")
+                  .IsRequired();
+
+            entity.Property(w => w.VisitDate)
+                  .HasColumnName("visit_date")
+                  .IsRequired();
+
+            // Points at staff.staff_id today (the only auth table).
+            // TODO (Person 3/4): repoint at users(user_id) when auth moves to a users table.
+            entity.Property(w => w.CreatedByUserId)
+                  .HasColumnName("created_by_user_id");
+
+            entity.Property(w => w.CreatedAt)
+                  .HasColumnName("created_at")
+                  .HasDefaultValueSql("NOW()");
+
+            entity.Property(w => w.UpdatedAt)
+                  .HasColumnName("updated_at")
                   .HasDefaultValueSql("NOW()");
         });
     }

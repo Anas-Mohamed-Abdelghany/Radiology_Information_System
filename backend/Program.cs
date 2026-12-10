@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using RadiologyHis.Api.Converters;
 using RadiologyHis.Api.Data;
 using RadiologyHis.Api.Middlewares;
 using RadiologyHis.Api.Services;
@@ -9,7 +10,12 @@ using RadiologyHis.Api.Services.Interfaces;
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Controllers & Swagger
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    // net7.0 System.Text.Json has no DateOnly support, so workflow bodies
+    // ("visitDate": "2026-09-14") need an explicit converter.
+    options.JsonSerializerOptions.Converters.Add(new DateOnlyJsonConverter());
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -21,6 +27,7 @@ builder.Services.AddDbContext<RadiologyDbContext>(options =>
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+builder.Services.AddScoped<IWorkflowService, WorkflowService>();
 
 // 4. Cookie Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

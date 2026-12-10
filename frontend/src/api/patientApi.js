@@ -52,6 +52,22 @@ export async function getPatientById(id) {
   return response.json();
 }
 
+// GET /api/patients/:id/profile
+// -> { patient, workflows: [...], timeline: [...] }  (Phase 2, Person 2)
+// 403 = a patient-session opening somebody else's profile.
+export async function getPatientProfile(id) {
+  const response = await fetch(`${API_BASE}/api/patients/${id}/profile`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 403) throw new Error("FORBIDDEN");
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  if (!response.ok) throw new Error("Could not load the patient profile.");
+  return response.json();
+}
+
 // PUT /api/patients/:id (multipart/form-data; photo is optional)
 export async function updatePatient(id, formData) {
   const response = await fetch(`${API_BASE}/api/patients/${id}`, {

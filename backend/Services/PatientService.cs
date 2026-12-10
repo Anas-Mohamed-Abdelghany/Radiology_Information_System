@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RadiologyHis.Api.Data;
 using RadiologyHis.Api.DTOs.Patient;
+using RadiologyHis.Api.DTOs.Workflow;
 using RadiologyHis.Api.Services.Interfaces;
 using RadiologyHis.Api.Models;
 
@@ -194,4 +195,69 @@ public class PatientService : IPatientService
             StaffEmail = staffEmail,
             OccurredAt = DateTime.UtcNow,
         });
+
+    // Person 2 (Phase 2): everything the profile page shows in one call.
+    public async Task<PatientProfileResultDto> GetPatientProfileAsync(int patientId, int currentUserId, string currentUserRole, CancellationToken cancellationToken = default)
+    {
+        var patient = await _context.Patients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.PatientId == patientId, cancellationToken);
+
+        if (patient is null) return PatientProfileResultDto.NotFound();
+
+        // Only "Patient"-role sessions are restricted, and only to their own record.
+        // TODO (Person 3/4): patients has no owner column yet, so a patient-portal
+        // account is matched by id (the auth row id equals the patient id). Replace
+        // this with the real owner/user column once the portal users table exists.
+        if (string.Equals(currentUserRole, "Patient", StringComparison.OrdinalIgnoreCase)
+            && patient.PatientId != currentUserId)
+        {
+            return PatientProfileResultDto.Forbidden();
+        }
+
+        var workflows = await _context.RadiologyWorkflows
+            .AsNoTracking()
+            .Where(w => w.PatientId == patientId)
+            .OrderByDescending(w => w.VisitDate)
+            .ThenByDescending(w => w.WorkflowId)
+            .ToListAsync(cancellationToken);
+
+        var workflowDtos = workflows.Select(MapWorkflow).ToList();
+
+        // Combined activity history, newest first. Workflows are all we have today;
+        // TODO (Person 3 / Person 4): append appointments and department files here
+        // once those tables exist, then re-sort by date descending.
+        var timeline = workflowDtos.Select(w => new PatientTimelineItemDto
+        {
+            ItemType = "Workflow",
+            ReferenceId = w.WorkflowId,
+            Date = w.VisitDate,
+            Title = w.Stage,
+            Subtitle = w.ScanType,
+            Details = string.Join(" · ", new[] { w.DoctorName, w.Outcome, w.Notes }
+                .Where(s => !string.IsNullOrWhiteSpace(s)))
+        }).ToList();
+
+        return PatientProfileResultDto.Found(new PatientProfileDto
+        {
+            Patient = MapToResponse(patient),
+            Workflows = workflowDtos,
+            Timeline = timeline
+        });
+    }
+
+    private static WorkflowResponseDto MapWorkflow(RadiologyWorkflow workflow) => new()
+    {
+        WorkflowId = workflow.WorkflowId,
+        PatientId = workflow.PatientId,
+        DoctorId = workflow.DoctorId,
+        DoctorName = workflow.DoctorName,
+        Stage = workflow.Stage,
+        ScanType = workflow.ScanType,
+        Outcome = workflow.Outcome,
+        Notes = workflow.Notes,
+        VisitDate = workflow.VisitDate.ToString("yyyy-MM-dd"),
+        CreatedAt = workflow.CreatedAt,
+        UpdatedAt = workflow.UpdatedAt
+    };
 }

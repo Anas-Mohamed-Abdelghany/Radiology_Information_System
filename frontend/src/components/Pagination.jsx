@@ -63,7 +63,9 @@ const styles = {
   activeBtn: {
     background: "#0f766e",
     color: "#ffffff",
-    borderColor: "#0f766e",
+    // Full `border` instead of `borderColor`: mixing the shorthand with a
+    // longhand makes React warn about conflicting style properties.
+    border: "1px solid #0f766e",
     fontWeight: 600,
   },
 };

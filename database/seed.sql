@@ -1,5 +1,5 @@
--- Radiology Information System - Phase 1 seed data.
--- Run after 01_schema.sql.
+-- Radiology Information System - Phase 1 + Phase 2 seed data.
+-- Run after database/schema.sql.
 --
 -- Demo login for all 3 staff accounts:  password  Radiology#2026
 -- Passwords are hashed with bcrypt by PostgreSQL's pgcrypto extension
@@ -58,3 +58,50 @@ FROM (VALUES
 WHERE p.full_name = s.full_name
   AND p.date_of_birth = s.date_of_birth
   AND p.photo_path = '';
+
+-- Phase 2 (Person 2): radiology workflow journeys for five of the seeded patients,
+-- dated in the past so the profile timeline reads like real history.
+-- Idempotent with the same guard style as the patients above: skipped entirely
+-- when radiology_workflows already has rows, so running this script twice is safe.
+-- created_by_user_id is resolved from the seeded radiologist's email, so it stays
+-- correct even if staff ids are not 1/2/3 on an existing database.
+INSERT INTO radiology_workflows
+    (patient_id, doctor_id, doctor_name, stage, scan_type, outcome, notes, visit_date, created_by_user_id)
+SELECT seed.patient_id,
+       NULL::INT,
+       seed.doctor_name,
+       seed.stage,
+       seed.scan_type,
+       seed.outcome,
+       seed.notes,
+       seed.visit_date,
+       (SELECT staff_id FROM staff WHERE email = 'sara.hassan@radiology.local')
+FROM (VALUES
+    -- Ahmed Mostafa (1): chest pain, plain film, full four-stage journey
+    (1, 'Dr. Mahmoud Farid', 'Scan Request',   'X-Ray', '',            'Persistent cough for 3 weeks; PA and lateral chest requested.',      DATE '2026-06-03'),
+    (1, 'Dr. Sara Hassan',   'Scan Performed', 'X-Ray', 'PA and lateral views completed.', 'Patient tolerated the procedure well.',          DATE '2026-06-05'),
+    (1, 'Dr. Sara Hassan',   'Report Ready',   'X-Ray', 'No acute infiltrate. Mild cardiomegaly.', 'Report released to the referring clinician.', DATE '2026-06-08'),
+    (1, 'Dr. Sara Hassan',   'Follow-up',      'X-Ray', 'Symptoms resolved.',              'Clinical follow-up; no repeat imaging needed.',   DATE '2026-07-02'),
+
+    -- Nour Ibrahim (2): CT abdomen and pelvis
+    (2, 'Dr. Mahmoud Farid', 'Scan Request',   'CT',    '',            'Right lower quadrant pain; CT abdomen and pelvis requested.',         DATE '2026-07-19'),
+    (2, 'Dr. Sara Hassan',   'Scan Performed', 'CT',    'CT abdomen and pelvis completed with IV contrast.', 'Contrast tolerated, no reaction.',        DATE '2026-07-20'),
+    (2, 'Dr. Sara Hassan',   'Report Ready',   'CT',    'Appendix normal. Mild colonic wall thickening.', 'Report sent to the emergency department.', DATE '2026-07-22'),
+    (2, 'Dr. Sara Hassan',   'Follow-up',      'CT',    'Symptoms settled without intervention.', 'Outpatient review; no further imaging.',      DATE '2026-08-15'),
+
+    -- Youssef Samir (3): MRI right knee
+    (3, 'Dr. Mahmoud Farid', 'Scan Request',   'MRI',   '',            'Chronic right knee pain; MRI right knee without contrast.',           DATE '2026-08-11'),
+    (3, 'Dr. Sara Hassan',   'Scan Performed', 'MRI',   'MRI right knee completed (T1, T2, PD fat-sat).', 'Minor patient movement; images diagnostic.', DATE '2026-08-18'),
+    (3, 'Dr. Sara Hassan',   'Report Ready',   'MRI',   'Grade II medial meniscal tear. No ligament injury.', 'Report shared with the orthopaedic clinic.', DATE '2026-08-20'),
+    (3, 'Dr. Sara Hassan',   'Follow-up',      'MRI',   'Starting physiotherapy; re-scan not required.', 'Planned clinical review in 6 weeks.',        DATE '2026-09-29'),
+
+    -- Laila Fathy (4): abdominal ultrasound (three stages so far)
+    (4, 'Dr. Mahmoud Farid', 'Scan Request',   'Ultrasound', '',        'Right upper quadrant pain; abdominal ultrasound requested.',           DATE '2026-09-30'),
+    (4, 'Dr. Sara Hassan',   'Scan Performed', 'Ultrasound', 'Complete abdominal ultrasound performed.', 'Fasting since midnight; gallbladder well seen.', DATE '2026-10-06'),
+    (4, 'Dr. Sara Hassan',   'Report Ready',   'Ultrasound', 'Normal liver, gallbladder and kidneys. No free fluid.', 'Report released to the referring clinician.', DATE '2026-10-08'),
+
+    -- Karim Nabil (5): follow-up only, so the list shows mixed journey lengths
+    (5, 'Dr. Sara Hassan',   'Scan Request',   'X-Ray', '',            'Annual chest review for occupational health.',                         DATE '2026-11-12'),
+    (5, 'Dr. Sara Hassan',   'Report Ready',   'X-Ray', 'No active lung disease.',         'Report filed for occupational health.',          DATE '2026-11-17')
+) AS seed(patient_id, doctor_name, stage, scan_type, outcome, notes, visit_date)
+WHERE NOT EXISTS (SELECT 1 FROM radiology_workflows);

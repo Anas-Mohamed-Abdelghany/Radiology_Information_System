@@ -64,7 +64,7 @@ export default function App() {
 
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<PublicHomePage staff={staff} />} />
+          <Route path="/" element={<PublicHomePage staff={staff} onLogout={handleLogout} />} />
           <Route path="/register" element={<RegisterAccountPage onRegistered={handleLoggedIn} />} />
           <Route
             path="/patients"

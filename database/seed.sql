@@ -111,3 +111,25 @@ FROM (VALUES
     (5, 'Dr. Sara Hassan',   'Report Ready',   'X-Ray', 'No active lung disease.',         'Report filed for occupational health.',          DATE '2026-11-17')
 ) AS seed(patient_id, doctor_name, stage, scan_type, outcome, notes, visit_date)
 WHERE NOT EXISTS (SELECT 1 FROM radiology_workflows);
+
+-- Phase 2 (Person 3): sample department files (scans, reports, referrals) backed
+-- by tracked files in backend/App_Data/department-files/sample-* (served only via
+-- authenticated /api/files/{fileId}/preview and /download endpoints).
+INSERT INTO department_files
+    (patient_id, workflow_id, category, original_name, file_path, content_type, file_size, uploaded_by_user_id, uploaded_at)
+SELECT seed.patient_id,
+       NULL::INT,
+       seed.category,
+       seed.original_name,
+       seed.file_path,
+       seed.content_type,
+       seed.file_size,
+       (SELECT user_id FROM users WHERE email = 'sara.hassan@radiology.local'),
+       seed.uploaded_at
+FROM (VALUES
+    (1, 'Scan',     'chest-xray-pa-lateral.png', 'sample-scan-chest.png',   'image/png',       671, TIMESTAMPTZ '2026-06-05T10:30:00Z'),
+    (1, 'Report',   'chest-xray-report.pdf',     'sample-report-chest.pdf', 'application/pdf', 627, TIMESTAMPTZ '2026-06-08T14:15:00Z'),
+    (2, 'Referral', 'ct-abdomen-referral.pdf',   'sample-referral-ct.pdf',  'application/pdf', 632, TIMESTAMPTZ '2026-07-19T09:00:00Z'),
+    (3, 'Scan',     'right-knee-mri-slice.png',  'sample-scan-knee.png',    'image/png',       967, TIMESTAMPTZ '2026-08-18T11:45:00Z')
+) AS seed(patient_id, category, original_name, file_path, content_type, file_size, uploaded_at)
+WHERE NOT EXISTS (SELECT 1 FROM department_files);

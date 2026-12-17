@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS department_files (
     file_path           VARCHAR(500) NOT NULL,
     content_type        VARCHAR(100) NOT NULL DEFAULT '',
     file_size           BIGINT NOT NULL DEFAULT 0,
-    uploaded_by_user_id INT NULL REFERENCES staff(staff_id) ON DELETE SET NULL,
+    uploaded_by_user_id INT NULL REFERENCES users(user_id) ON DELETE SET NULL,
     uploaded_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

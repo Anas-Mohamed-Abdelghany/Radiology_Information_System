@@ -13,7 +13,7 @@ namespace RadiologyHis.Api.Controllers;
 // Everything else (any staff/doctor/admin role) is allowed to add and edit stages.
 [ApiController]
 [Route("api")]
-[Authorize]
+[Authorize(Roles = "Doctor,Staff,Admin")]
 public class WorkflowsController : ControllerBase
 {
     private readonly IWorkflowService _workflowService;

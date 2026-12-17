@@ -1,7 +1,7 @@
 -- Radiology Information System - Phase 1 + Phase 2 seed data.
 -- Run after database/schema.sql.
 --
--- Demo login for all 3 staff accounts:  password  Radiology#2026
+-- Demo login for all seeded accounts: password Radiology#2026
 -- Passwords are hashed with bcrypt by PostgreSQL's pgcrypto extension
 -- (crypt + gen_salt('bf')). The hashes are valid for BCrypt.Net in the backend.
 --
@@ -12,10 +12,11 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-INSERT INTO staff (email, password_hash, full_name, role) VALUES
-('sara.hassan@radiology.local', crypt('Radiology#2026', gen_salt('bf', 10)), 'Dr. Sara Hassan', 'Radiologist'),
-('omar.khaled@radiology.local', crypt('Radiology#2026', gen_salt('bf', 10)), 'Omar Khaled',     'Technician'),
-('mona.adel@radiology.local',   crypt('Radiology#2026', gen_salt('bf', 10)), 'Mona Adel',       'Receptionist')
+INSERT INTO users (email, password_hash, full_name, role) VALUES
+('sara.hassan@radiology.local', crypt('Radiology#2026', gen_salt('bf', 10)), 'Dr. Sara Hassan', 'Doctor'),
+('omar.khaled@radiology.local', crypt('Radiology#2026', gen_salt('bf', 10)), 'Omar Khaled',     'Staff'),
+('mona.adel@radiology.local',   crypt('Radiology#2026', gen_salt('bf', 10)), 'Mona Adel',       'Admin'),
+('patient@radiology.local',     crypt('Radiology#2026', gen_salt('bf', 10)), 'Demo Patient',    'Patient')
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO patients (full_name, date_of_birth, contact_info, photo_path)
@@ -34,6 +35,11 @@ SELECT * FROM (VALUES
     ('Rania Yasser',  DATE '2005-06-03', '01012345612', '/uploads/patients/sample-4.png')
 ) AS seed(full_name, date_of_birth, contact_info, photo_path)
 WHERE NOT EXISTS (SELECT 1 FROM patients);
+
+UPDATE patients
+SET user_id = (SELECT user_id FROM users WHERE email = 'patient@radiology.local')
+WHERE patient_id = (SELECT MIN(patient_id) FROM patients)
+  AND user_id IS NULL;
 
 -- Re-run safety: a database seeded by an earlier version of this script has
 -- photo_path = '' on every seeded row. Fill those in so the demo never shows
@@ -75,7 +81,7 @@ SELECT seed.patient_id,
        seed.outcome,
        seed.notes,
        seed.visit_date,
-       (SELECT staff_id FROM staff WHERE email = 'sara.hassan@radiology.local')
+       (SELECT user_id FROM users WHERE email = 'sara.hassan@radiology.local')
 FROM (VALUES
     -- Ahmed Mostafa (1): chest pain, plain film, full four-stage journey
     (1, 'Dr. Mahmoud Farid', 'Scan Request',   'X-Ray', '',            'Persistent cough for 3 weeks; PA and lateral chest requested.',      DATE '2026-06-03'),

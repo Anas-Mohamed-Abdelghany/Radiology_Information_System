@@ -5,22 +5,25 @@
 -- Matches the EF Core mapping in backend/Data/RadiologyDbContext.cs.
 -- photo_path is NOT NULL: '' means "no photo uploaded yet" (never NULL).
 
--- Children first: radiology_workflows has a foreign key to patients and staff.
+-- Children first: dependent tables reference patients and users.
+DROP TABLE IF EXISTS contact_inquiries;
 DROP TABLE IF EXISTS radiology_workflows;
+DROP TABLE IF EXISTS patient_audit_trail;
 DROP TABLE IF EXISTS patients;
-DROP TABLE IF EXISTS staff;
+DROP TABLE IF EXISTS users;
 
-CREATE TABLE staff (
-    staff_id      SERIAL PRIMARY KEY,
+CREATE TABLE users (
+    user_id       SERIAL PRIMARY KEY,
     email         VARCHAR(255) NOT NULL UNIQUE,   -- login name (API contract uses email)
     password_hash VARCHAR(255) NOT NULL,          -- bcrypt hash, never the real password
     full_name     VARCHAR(120) NOT NULL,
-    role          VARCHAR(30)  NOT NULL DEFAULT 'Staff',
+    role          VARCHAR(30)  NOT NULL CHECK (role IN ('Patient', 'Doctor', 'Staff', 'Admin')),
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE patients (
     patient_id    SERIAL PRIMARY KEY,
+    user_id       INT UNIQUE REFERENCES users(user_id) ON DELETE SET NULL,
     full_name     VARCHAR(120) NOT NULL,
     date_of_birth DATE         NOT NULL CHECK (date_of_birth < CURRENT_DATE),
     contact_info  VARCHAR(150) NOT NULL,
@@ -36,7 +39,7 @@ CREATE INDEX idx_patients_full_name ON patients (full_name);
 --
 -- TODO (Person 3/4): there is no doctors table yet, so doctor_id stays NULL and
 -- the denormalised doctor_name carries the display value; there is no users table
--- yet either, so created_by_user_id points at staff.staff_id (the only auth table).
+-- yet either, so created_by_user_id points at users.user_id.
 CREATE TABLE radiology_workflows (
     workflow_id        SERIAL PRIMARY KEY,
     patient_id         INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
@@ -49,7 +52,7 @@ CREATE TABLE radiology_workflows (
     outcome            VARCHAR(200) NOT NULL DEFAULT '',
     notes              TEXT NOT NULL DEFAULT '',
     visit_date         DATE NOT NULL,
-    created_by_user_id INT NULL REFERENCES staff(staff_id) ON DELETE SET NULL,  -- TODO (Person 3/4): users(user_id)
+    created_by_user_id INT NULL REFERENCES users(user_id) ON DELETE SET NULL,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -57,3 +60,23 @@ CREATE TABLE radiology_workflows (
 -- The profile page always reads one patient's journeys newest first.
 CREATE INDEX idx_radiology_workflows_patient_visit
     ON radiology_workflows (patient_id, visit_date DESC);
+
+CREATE TABLE patient_audit_trail (
+    audit_id SERIAL PRIMARY KEY,
+    patient_id INT NULL REFERENCES patients(patient_id) ON DELETE SET NULL,
+    action VARCHAR(20) NOT NULL,
+    staff_id INT NULL REFERENCES users(user_id) ON DELETE SET NULL,
+    staff_name VARCHAR(120) NOT NULL,
+    staff_email VARCHAR(255) NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE contact_inquiries (
+    inquiry_id SERIAL PRIMARY KEY,
+    full_name VARCHAR(120) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    phone VARCHAR(40) NOT NULL DEFAULT '',
+    message TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'New' CHECK (status IN ('New', 'Reviewed')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

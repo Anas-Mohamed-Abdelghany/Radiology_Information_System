@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentStaff, login } from "../api/authApi";
+import { Link } from "react-router-dom";
 import "./LoginPage.css";
 
 // Browser-side check for fast feedback. The backend validates again.
@@ -27,7 +28,7 @@ export default function LoginPage({ onLoggedIn }) {
       .then((staff) => {
         if (staff) {
           onLoggedIn(staff);
-          navigate("/patients", { replace: true });
+          navigate(staff.role === "Patient" && staff.patientId ? `/patients/${staff.patientId}` : "/patients", { replace: true });
         }
       })
       .catch(() => {});
@@ -45,7 +46,7 @@ export default function LoginPage({ onLoggedIn }) {
     try {
       const staff = await login(email.trim(), password);
       onLoggedIn(staff);
-      navigate("/patients", { replace: true });
+      navigate(staff.role === "Patient" && staff.patientId ? `/patients/${staff.patientId}` : "/patients", { replace: true });
     } catch (error) {
       if (error.status === 400) setFieldErrors(error.errors);
       else if (error.status === 401) setFormError("Email or password is incorrect. Check both and try again.");
@@ -67,6 +68,7 @@ export default function LoginPage({ onLoggedIn }) {
       <section className="login__main">
         <form className="login__form" onSubmit={handleSubmit} noValidate>
           <h2>Sign in</h2>
+          <p className="login__signup">Patient? <Link to="/register">Create an account</Link></p>
 
           {formError && (
             <p className="login__alert" role="alert">

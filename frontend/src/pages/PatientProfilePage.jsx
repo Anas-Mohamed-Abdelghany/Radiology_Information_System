@@ -30,7 +30,7 @@ const EMPTY_FORM = {
   notes: "",
 };
 
-export default function PatientProfilePage({ onLogout }) {
+export default function PatientProfilePage({ onLogout, staff }) {
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -190,7 +190,7 @@ export default function PatientProfilePage({ onLogout }) {
 
   return (
     <div style={styles.container}>
-      <Navbar title="Radiology / Patient profile" onLogout={onLogout} />
+      <Navbar title="Radiology / Patient profile" onLogout={onLogout} staff={staff} />
 
       <main style={styles.main}>
         <button type="button" style={styles.back} onClick={() => navigate("/patients")}>

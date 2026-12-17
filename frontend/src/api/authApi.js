@@ -28,6 +28,18 @@ export async function login(email, password) {
   return response.json();
 }
 
+export async function register(payload) {
+  const response = await fetch(`${API_BASE}/api/auth/register`, {
+    method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const validation = result.errors ? Object.values(result.errors).flat().join(" ") : "";
+    throw new Error(validation || result.message || "Registration failed.");
+  }
+  return result;
+}
+
 // POST /api/auth/logout -> the backend deletes the login cookie.
 export async function logout() {
   const response = await fetch(`${API_BASE}/api/auth/logout`, {

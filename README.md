@@ -68,6 +68,16 @@ psql -U postgres -d radiology_his -f database/seed.sql
 psql -U postgres -d radiology_his -f database/patient_audit.sql
 ```
 
+If you already have a Phase 1 database with a `staff` table, do **not** run `schema.sql` (it rebuilds the database tables). Upgrade that database in place, then add the demo accounts and contact table:
+
+```bash
+psql -U postgres -d radiology_his -f database/auth_roles_upgrade.sql
+psql -U postgres -d radiology_his -f database/workflows_upgrade.sql
+psql -U postgres -d radiology_his -f database/seed.sql
+```
+
+The upgrade renames `staff` to `users`, maps the old role names to the four supported roles, and preserves existing patient records. The workflow upgrade creates the Phase 2 workflow table if it is missing. Restart the backend after applying the scripts.
+
 The schema mirrors the EF Core model exactly (`patients.patient_id`, `full_name`, `date_of_birth`, `contact_info`, `photo_path`, `created_at`, `updated_at`, plus `radiology_workflows.*` for Phase 2), so **do not** run `dotnet ef` migrations.
 
 Seeded patients point at four tracked avatar files (`backend/wwwroot/uploads/patients/sample-1.png` … `sample-4.png`), so the demo list shows real thumbnails without anyone having to upload a photo first.

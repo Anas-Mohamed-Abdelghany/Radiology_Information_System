@@ -127,6 +127,8 @@
 }
 
 .login__submit:hover:not(:disabled) { background: var(--signal-dark); }
+.login__signup { margin: -8px 0 14px; color: #71808b; font-size: .88rem; }
+.login__signup a { color: #087d7b; font-weight: 700; }
 .login__submit:disabled { opacity: 0.65; cursor: progress; }
 
 .login input:focus-visible,

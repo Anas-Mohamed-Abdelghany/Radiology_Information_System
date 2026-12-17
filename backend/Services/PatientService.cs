@@ -134,7 +134,6 @@ public class PatientService : IPatientService
             patient.UpdatedAt = DateTime.UtcNow;
             if (newPhotoPath is not null) patient.PhotoPath = newPhotoPath;
 
-            await _context.SaveChangesAsync(cancellationToken);
             AddAudit(patient.PatientId, "Updated", staffId, staffName, staffEmail);
             await _context.SaveChangesAsync(cancellationToken);
         }
@@ -206,11 +205,8 @@ public class PatientService : IPatientService
         if (patient is null) return PatientProfileResultDto.NotFound();
 
         // Only "Patient"-role sessions are restricted, and only to their own record.
-        // TODO (Person 3/4): patients has no owner column yet, so a patient-portal
-        // account is matched by id (the auth row id equals the patient id). Replace
-        // this with the real owner/user column once the portal users table exists.
         if (string.Equals(currentUserRole, "Patient", StringComparison.OrdinalIgnoreCase)
-            && patient.PatientId != currentUserId)
+            && patient.UserId != currentUserId)
         {
             return PatientProfileResultDto.Forbidden();
         }

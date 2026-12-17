@@ -1,7 +1,13 @@
-export default function Navbar({ title = "Radiology Information System", onLogout }) {
+import { Link } from "react-router-dom";
+
+export default function Navbar({ title = "Radiology Information System", onLogout, staff }) {
   return (
     <header style={styles.header}>
-      <div style={styles.brand}>{title}</div>
+      <div style={styles.brand}><Link to="/" style={styles.home}>Radiology</Link><span>{title}</span></div>
+      <nav style={styles.nav} aria-label="Main navigation">
+        {staff?.role === "Admin" && <Link to="/admin/dashboard" style={styles.link}>Dashboard</Link>}
+        {staff?.role === "Patient" ? <Link to={staff.patientId ? `/patients/${staff.patientId}` : "/"} style={styles.link}>My profile & appointments</Link> : <Link to="/patients" style={styles.link}>Patients</Link>}
+      </nav>
       <button type="button" onClick={onLogout} style={styles.logoutBtn}>
         Log out
       </button>
@@ -23,6 +29,9 @@ const styles = {
     fontSize: "16px",
     color: "#1e293b",
   },
+  home: { color: "#0f766e", textDecoration: "none", marginRight: 16 },
+  nav: { marginLeft: "auto", marginRight: 18, display: "flex", gap: 16 },
+  link: { color: "#0f766e", fontSize: 14, textDecoration: "none", fontWeight: 600 },
   logoutBtn: {
     background: "transparent",
     border: "1px solid #cbd5e1",

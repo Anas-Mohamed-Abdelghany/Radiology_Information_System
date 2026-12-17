@@ -6,7 +6,7 @@ import { getPatientById, updatePatient, getPhotoFullUrl } from "../api/patientAp
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export default function EditPatientPage({ onLogout }) {
+export default function EditPatientPage({ onLogout, staff }) {
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -98,7 +98,7 @@ export default function EditPatientPage({ onLogout }) {
 
   return (
     <div style={styles.container}>
-      <Navbar title="Radiology / Edit patient" onLogout={onLogout} />
+      <Navbar title="Radiology / Edit patient" onLogout={onLogout} staff={staff} />
       <main style={styles.card}>
         <button type="button" style={styles.back} onClick={() => navigate("/patients")}>← Back to patients</button>
         <h1 style={styles.heading}>Edit patient #{id}</h1>

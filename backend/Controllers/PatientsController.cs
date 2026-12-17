@@ -25,6 +25,7 @@ public class PatientsController : ControllerBase
 
     // GET /api/patients?page=1&limit=5
     [HttpGet]
+    [Authorize(Roles = "Doctor,Staff,Admin")]
     public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int limit = 5)
     {
         var result = await _patientService.GetPaginatedPatientsAsync(page, limit);
@@ -32,6 +33,7 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Staff,Admin")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Create([FromForm] CreatePatientDto dto, CancellationToken cancellationToken)
@@ -52,6 +54,7 @@ public class PatientsController : ControllerBase
 
     // GET /api/patients/5
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "Doctor,Staff,Admin")]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var patient = await _patientService.GetPatientByIdAsync(id, cancellationToken);
@@ -61,6 +64,7 @@ public class PatientsController : ControllerBase
 
     // PUT /api/patients/5   (multipart/form-data: fullName, dateOfBirth, contactInfo, optional photo)
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Staff,Admin")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Update(int id, [FromForm] UpdatePatientDto dto, CancellationToken cancellationToken)
@@ -82,6 +86,7 @@ public class PatientsController : ControllerBase
 
     // DELETE /api/patients/5
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _patientService.DeletePatientAsync(id, CurrentStaffId(), User.Identity?.Name ?? "", User.FindFirstValue(ClaimTypes.Email) ?? "", cancellationToken);
@@ -90,6 +95,7 @@ public class PatientsController : ControllerBase
     }
 
     [HttpGet("{id:int}/audit")]
+    [Authorize(Roles = "Staff,Admin")]
     public async Task<IActionResult> GetAudit(int id, CancellationToken cancellationToken)
     {
         var rows = await _context.PatientAuditTrail.AsNoTracking().Where(a => a.PatientId == id)
@@ -99,9 +105,15 @@ public class PatientsController : ControllerBase
 
     // GET /api/patients/5/profile -> 200 profile | 403 another patient's profile | 404 no patient
     [HttpGet("{id:int}/profile")]
+    [Authorize(Roles = "Patient,Doctor,Staff,Admin")]
     public async Task<IActionResult> GetProfile(int id, CancellationToken cancellationToken)
     {
         var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        if (role == "Patient")
+        {
+            var ownPatientId = await _context.Patients.AsNoTracking().Where(p => p.UserId == CurrentStaffId()).Select(p => (int?)p.PatientId).FirstOrDefaultAsync(cancellationToken);
+            if (ownPatientId != id) return Forbid();
+        }
         var result = await _patientService.GetPatientProfileAsync(id, CurrentStaffId(), role, cancellationToken);
 
         if (result.IsForbidden)

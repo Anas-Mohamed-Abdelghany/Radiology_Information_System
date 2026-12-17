@@ -17,6 +17,7 @@ public class RadiologyDbContext : DbContext
 
     public DbSet<RadiologyWorkflow> RadiologyWorkflows => Set<RadiologyWorkflow>();
     public DbSet<DepartmentFile> DepartmentFiles => Set<DepartmentFile>();
+    public DbSet<ContactInquiry> ContactInquiries => Set<ContactInquiry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +31,7 @@ public class RadiologyDbContext : DbContext
             entity.Property(p => p.PatientId)
                   .HasColumnName("patient_id")
                   .ValueGeneratedOnAdd();
+            entity.Property(p => p.UserId).HasColumnName("user_id");
 
             entity.Property(p => p.FullName)
                   .HasColumnName("full_name")
@@ -61,11 +63,11 @@ public class RadiologyDbContext : DbContext
 
         modelBuilder.Entity<Staff>(entity =>
         {
-            entity.ToTable("staff");
+            entity.ToTable("users");
 
             entity.HasKey(s => s.StaffId);
             entity.Property(s => s.StaffId)
-                  .HasColumnName("staff_id")
+                  .HasColumnName("user_id")
                   .ValueGeneratedOnAdd();
 
             entity.Property(s => s.Email)
@@ -125,6 +127,19 @@ public class RadiologyDbContext : DbContext
             entity.Property(a => a.OccurredAt)
                   .HasColumnName("occurred_at")
                   .HasDefaultValueSql("NOW()");
+        });
+
+        modelBuilder.Entity<ContactInquiry>(entity =>
+        {
+            entity.ToTable("contact_inquiries");
+            entity.HasKey(x => x.InquiryId);
+            entity.Property(x => x.InquiryId).HasColumnName("inquiry_id").ValueGeneratedOnAdd();
+            entity.Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Email).HasColumnName("email").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Message).HasColumnName("message").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
         });
 
         modelBuilder.Entity<RadiologyWorkflow>(entity =>

@@ -1,6 +1,6 @@
 namespace RadiologyHis.Api.Models;
 
-// One object = one row of the "staff" table.
+// One object = one row of the "users" table.
 public class Staff
 {
     public int StaffId { get; set; }

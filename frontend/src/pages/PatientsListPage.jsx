@@ -8,7 +8,7 @@ import "./PatientsListPage.css";
 
 const PAGE_SIZE = 5;
 
-export default function PatientsListPage({ onLogout }) {
+export default function PatientsListPage({ onLogout, staff }) {
   const navigate = useNavigate();
   const [data, setData] = useState({
     items: [],
@@ -106,7 +106,7 @@ export default function PatientsListPage({ onLogout }) {
 
   return (
     <div className="pats">
-      <Navbar title="Radiology Information System" onLogout={onLogout} />
+      <Navbar title="Radiology Information System" onLogout={onLogout} staff={staff} />
 
       <main className="pats__main">
         <header className="pats__header">

@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS radiology_workflows (
     outcome            VARCHAR(200) NOT NULL DEFAULT '',
     notes              TEXT NOT NULL DEFAULT '',
     visit_date         DATE NOT NULL,
-    created_by_user_id INT NULL REFERENCES staff(staff_id) ON DELETE SET NULL,  -- TODO (Person 3/4): users(user_id)
+    created_by_user_id INT NULL REFERENCES users(user_id) ON DELETE SET NULL,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

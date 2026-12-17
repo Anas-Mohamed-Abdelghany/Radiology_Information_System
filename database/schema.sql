@@ -5,7 +5,8 @@
 -- Matches the EF Core mapping in backend/Data/RadiologyDbContext.cs.
 -- photo_path is NOT NULL: '' means "no photo uploaded yet" (never NULL).
 
--- Children first: radiology_workflows has a foreign key to patients and staff.
+-- Children first: department_files references radiology_workflows, patients, and staff.
+DROP TABLE IF EXISTS department_files;
 DROP TABLE IF EXISTS radiology_workflows;
 DROP TABLE IF EXISTS patients;
 DROP TABLE IF EXISTS staff;
@@ -57,3 +58,30 @@ CREATE TABLE radiology_workflows (
 -- The profile page always reads one patient's journeys newest first.
 CREATE INDEX idx_radiology_workflows_patient_visit
     ON radiology_workflows (patient_id, visit_date DESC);
+
+-- Phase 2 (Person 3): department files (scans, reports, referrals) attached to a patient
+-- and optionally to a specific radiology workflow stage.
+CREATE TABLE department_files (
+    file_id             SERIAL PRIMARY KEY,
+    patient_id          INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
+    workflow_id         INT NULL REFERENCES radiology_workflows(workflow_id) ON DELETE SET NULL,
+    category            VARCHAR(30) NOT NULL
+                        CHECK (category IN ('Scan', 'Report', 'Referral')),
+    original_name       VARCHAR(255) NOT NULL,
+    file_path           VARCHAR(500) NOT NULL,
+    content_type        VARCHAR(100) NOT NULL DEFAULT '',
+    file_size           BIGINT NOT NULL DEFAULT 0,
+    uploaded_by_user_id INT NULL REFERENCES staff(staff_id) ON DELETE SET NULL,
+    uploaded_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_department_files_patient_uploaded
+    ON department_files (patient_id, uploaded_at DESC);
+
+CREATE INDEX idx_department_files_workflow
+    ON department_files (workflow_id)
+    WHERE workflow_id IS NOT NULL;
+
+CREATE INDEX idx_department_files_uploaded_by
+    ON department_files (uploaded_by_user_id)
+    WHERE uploaded_by_user_id IS NOT NULL;

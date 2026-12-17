@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import DepartmentFilesPanel from "../components/DepartmentFilesPanel";
 import { getPatientProfile, getPhotoFullUrl } from "../api/patientApi";
 import { addWorkflow, updateWorkflow } from "../api/workflowApi";
 import { getCurrentStaff } from "../api/authApi";
 
-// Phase 2 (Person 2): patient card + radiology workflow timeline.
-// TODO (Person 3): render <DepartmentFilesPanel patientId={id} /> in this page once
-//                   frontend/src/components/DepartmentFilesPanel.jsx exists.
+// Phase 2 (Person 2 & Person 3): patient card, radiology workflow timeline, and department files.
 // TODO (Person 4): render <BookAppointmentModal patientId={id} /> in this page once
 //                   frontend/src/components/BookAppointmentModal.jsx exists.
 
@@ -303,7 +302,11 @@ export default function PatientProfilePage({ onLogout }) {
               )}
             </section>
 
-            {/* TODO (Person 3): <DepartmentFilesPanel patientId={id} /> goes here. */}
+            <DepartmentFilesPanel
+              patientId={id}
+              workflows={profile.workflows}
+              onFilesChanged={() => loadProfile(true)}
+            />
             {/* TODO (Person 4): <BookAppointmentModal patientId={id} /> goes here. */}
           </>
         )}

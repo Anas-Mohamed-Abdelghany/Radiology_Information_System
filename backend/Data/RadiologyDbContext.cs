@@ -16,6 +16,7 @@ public class RadiologyDbContext : DbContext
     public DbSet<PatientAuditEntry> PatientAuditTrail => Set<PatientAuditEntry>();
 
     public DbSet<RadiologyWorkflow> RadiologyWorkflows => Set<RadiologyWorkflow>();
+    public DbSet<DepartmentFile> DepartmentFiles => Set<DepartmentFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -182,6 +183,54 @@ public class RadiologyDbContext : DbContext
 
             entity.Property(w => w.UpdatedAt)
                   .HasColumnName("updated_at")
+                  .HasDefaultValueSql("NOW()");
+        });
+
+        modelBuilder.Entity<DepartmentFile>(entity =>
+        {
+            entity.ToTable("department_files");
+
+            entity.HasKey(f => f.FileId);
+            entity.Property(f => f.FileId)
+                  .HasColumnName("file_id")
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(f => f.PatientId)
+                  .HasColumnName("patient_id")
+                  .IsRequired();
+
+            entity.Property(f => f.WorkflowId)
+                  .HasColumnName("workflow_id");
+
+            entity.Property(f => f.Category)
+                  .HasColumnName("category")
+                  .HasMaxLength(30)
+                  .IsRequired();
+
+            entity.Property(f => f.OriginalName)
+                  .HasColumnName("original_name")
+                  .HasMaxLength(255)
+                  .IsRequired();
+
+            entity.Property(f => f.FilePath)
+                  .HasColumnName("file_path")
+                  .HasMaxLength(500)
+                  .IsRequired();
+
+            entity.Property(f => f.ContentType)
+                  .HasColumnName("content_type")
+                  .HasMaxLength(100)
+                  .IsRequired();
+
+            entity.Property(f => f.FileSize)
+                  .HasColumnName("file_size")
+                  .IsRequired();
+
+            entity.Property(f => f.UploadedByUserId)
+                  .HasColumnName("uploaded_by_user_id");
+
+            entity.Property(f => f.UploadedAt)
+                  .HasColumnName("uploaded_at")
                   .HasDefaultValueSql("NOW()");
         });
     }

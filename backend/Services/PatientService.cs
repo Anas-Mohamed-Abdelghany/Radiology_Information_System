@@ -224,9 +224,14 @@ public class PatientService : IPatientService
 
         var workflowDtos = workflows.Select(MapWorkflow).ToList();
 
-        // Combined activity history, newest first. Workflows are all we have today;
-        // TODO (Person 3 / Person 4): append appointments and department files here
-        // once those tables exist, then re-sort by date descending.
+        var files = await _context.DepartmentFiles
+            .AsNoTracking()
+            .Where(f => f.PatientId == patientId)
+            .OrderByDescending(f => f.UploadedAt)
+            .ThenByDescending(f => f.FileId)
+            .ToListAsync(cancellationToken);
+
+        // Combined activity history, newest first.
         var timeline = workflowDtos.Select(w => new PatientTimelineItemDto
         {
             ItemType = "Workflow",
@@ -236,7 +241,19 @@ public class PatientService : IPatientService
             Subtitle = w.ScanType,
             Details = string.Join(" · ", new[] { w.DoctorName, w.Outcome, w.Notes }
                 .Where(s => !string.IsNullOrWhiteSpace(s)))
-        }).ToList();
+        })
+        .Concat(files.Select(f => new PatientTimelineItemDto
+        {
+            ItemType = "File",
+            ReferenceId = f.FileId,
+            Date = f.UploadedAt.ToUniversalTime().ToString("yyyy-MM-dd"),
+            Title = f.Category,
+            Subtitle = f.OriginalName,
+            Details = $"Uploaded {f.ContentType}"
+        }))
+        .OrderByDescending(item => item.Date, StringComparer.Ordinal)
+        .ThenByDescending(item => item.ReferenceId)
+        .ToList();
 
         return PatientProfileResultDto.Found(new PatientProfileDto
         {

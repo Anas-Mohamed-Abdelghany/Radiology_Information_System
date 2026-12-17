@@ -28,6 +28,7 @@ builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 builder.Services.AddScoped<IWorkflowService, WorkflowService>();
+builder.Services.AddScoped<IDepartmentFileService, DepartmentFileService>();
 
 // 4. Cookie Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -64,7 +65,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Serve persisted photos from the configurable folder used by FileStorageService.
+// Serve persisted patient photos from the configurable folder used by FileStorageService.
+// Department files are intentionally NOT served via StaticFileMiddleware; they require
+// authenticated access through /api/files/{fileId}/preview and /api/files/{fileId}/download.
 var uploadsPath = Path.GetFullPath(Environment.GetEnvironmentVariable("PATIENT_PHOTO_PATH")
     ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RadiologyHis", "patient-photos"));
 Directory.CreateDirectory(uploadsPath);
@@ -92,3 +95,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
